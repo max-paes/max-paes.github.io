@@ -467,7 +467,7 @@ body:has(#cam.on) #vcb,body:has(#cam.on) #ucb,body:has(#sg.on) #ucb{display:none
 </style>
 </head>
 <body>
-<header><div class="hl"><h1><img id="hlogo" alt="Max Pães"></h1><div class="hi"><p id="vnd" class="vnd"></p><p id="count">Pedido · 0 itens</p></div><button class="cfgb hcfg" aria-label="Configurações" title="Configurações">⚙</button></div><div class="hb"><button id="ucm" hidden>Usar como</button><button id="sbtn" hidden>Painel</button><button id="abtn">Agenda</button><button id="hbtn">Histórico</button></div></header>
+<header><div class="hl"><h1><img id="hlogo" alt="Max Pães"></h1><div class="hi"><p id="vnd" class="vnd"></p><p id="count">Pedido · 0 itens</p></div><button class="cfgb hcfg" aria-label="Configurações" title="Configurações">⚙</button></div><div class="hb"><button id="ucm" hidden>Usar como</button><button id="sbtn" hidden>Painel</button><button id="vdex" hidden>📦 Expedição</button><button id="abtn">Agenda</button><button id="hbtn">Histórico</button></div></header>
 <div class="tabs" role="tablist">
   <button role="tab" id="t-pedido" aria-selected="true">Pedido</button>
   <button role="tab" id="t-troca" aria-selected="false">Troca</button>
@@ -550,7 +550,7 @@ body:has(#cam.on) #vcb,body:has(#cam.on) #ucb,body:has(#sg.on) #ucb{display:none
   <div class="sh" id="spmot">Motoristas</div><div class="vg" id="spmv"></div>
   <details class="gv" id="sgv"><summary>Gerenciar acessos</summary>
     <div class="gvf"><b>Novo acesso</b>
-      <label>Perfil<select id="nvp"><option value="vendedor">Vendedor</option><option value="promotor">Promotor</option><option value="motorista">Motorista</option><option value="producao">Produção</option><option value="expedicao">Expedição</option><option value="faturamento">Faturamento</option><option value="admin">Diretor</option></select></label>
+      <label>Perfil<select id="nvp"><option value="vendedor">Vendedor</option><option value="promotor">Promotor</option><option value="motorista">Motorista</option><option value="producao">Produção</option><option value="expedicao">Expedição</option><option value="expedicao_v">Expedição + vendedor</option><option value="faturamento">Faturamento</option><option value="admin">Diretor</option></select></label>
       <label>Nome<input id="nvn" autocapitalize="characters"></label>
       <label>E-mail<input id="nve" type="email" inputmode="email" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
       <label>Senha inicial (mín. 6)<input id="nvs" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
@@ -564,7 +564,7 @@ body:has(#cam.on) #vcb,body:has(#cam.on) #ucb,body:has(#sg.on) #ucb{display:none
   <div id="spsem" hidden><div class="sh">Troca por loja na semana</div><div class="tl" style="padding:4px 4px"><table class="tx" id="spts"></table></div></div>
 </div></div>
 <div class="ov" id="fab" role="dialog" aria-modal="true" aria-labelledby="fabt"><div class="sw">
-  <div class="stop"><h2 class="hlg"><img class="slogo" alt="Max Pães"><span><small class="quem" id="fabq"></small><span id="fabt" class="qsub">Produção</span></span></h2><button class="cfgb" aria-label="Configurações" title="Configurações">⚙</button><button id="fabuc" hidden>Usar como</button><button id="fabr">Atualizar</button><button id="fabs">Sair</button></div>
+  <div class="stop"><h2 class="hlg"><img class="slogo" alt="Max Pães"><span><small class="quem" id="fabq"></small><span id="fabt" class="qsub">Produção</span></span></h2><button class="cfgb" aria-label="Configurações" title="Configurações">⚙</button><button id="fabuc" hidden>Usar como</button><button id="fabvd" hidden>🛒 Vender</button><button id="fabr">Atualizar</button><button id="fabs">Sair</button></div>
   <div class="fctl"><button id="faba" aria-label="Dia anterior">◀</button><b id="fabd"></b><button id="fabn" aria-label="Próximo dia">▶</button><button id="fabh">Hoje</button></div>
   <p class="msg" id="fabm" style="margin:0 2px 10px"></p>
   <div id="fabc"></div>
@@ -1703,7 +1703,11 @@ function aplicaAcesso(){const dono=false;/* gôndola retirada de todos os usuár
   const sp=!!(perfil&&/^(supervisor|developer|admin)$/.test(perfil.papel||""));$("rsb").style.display=sp?"":"none";
   const vz=!!(perfil&&(perfil.papel==="promotor"||perfil.papel==="developer"));$("vbar").style.display=vz?"":"none";$("t-visita").style.display=vz?"":"none";
   if((mode==="gondola"&&!dono)||(mode==="visita"&&!vz&&perfil)){mode="pedido";render()}}
-const NAO_VENDE=/^(motorista|producao|expedicao|faturamento|admin)$/,vende=v=>!NAO_VENDE.test((v||{}).papel||"")||((v||{}).papel==="admin"&&(v||{}).vendeu===true);
+const NAO_VENDE=/^(motorista|producao|expedicao|faturamento|admin)$/,vende=v=>!NAO_VENDE.test((v||{}).papel||"")||(v||{}).vendeu===true;
+/* Vendedor oculto: aparece só para o diretor e o developer no painel. O pedido dele segue o fluxo normal (expedição, faturamento, motorista). */
+const veVend=uid=>{try{if(ehAdm())return true;return ((sup.vend||{})[uid]||{}).oculto!==true}catch(e){return true}};
+/* Expedição que também vende: abre na tela de expedição e troca para vendedor quando quiser */
+const expDupla=()=>{try{return !!perfil&&perfil.vendeu===true&&((perfil.papelReal||perfil.papel)==="expedicao")}catch(e){return false}};
 const rotPDev=p=>p==="developer"?"Developer":rotP(p);
 const abaPro=()=>!!perfil&&/^(promotor|developer)$/.test(perfil.papel||"");const rotAbaEnt=()=>abaPro()?"Ocorrência":"Entrega";
 const rotP=p=>p==="faturamento"?"Faturamento":p==="admin"?"Diretor":p==="producao"?"Produção":p==="expedicao"?"Expedição":p==="developer"?"Promotor":p==="supervisor"?"Supervisor":p==="promotor"?"Promotor":p==="motorista"?"Motorista":"Vendedor";
@@ -1803,7 +1807,7 @@ function aplicaSeeds(){try{
 function pintaMeta(){try{const m=+((perfil&&perfil.meta)||0),el=$("vnd");if(!el)return;const n=(perfil&&perfil.nome)||"",pp=(perfil&&perfil.papel)||"vendedor";let t=n?rotP(pp)+": "+U(n):"";
   if(m>0){const m0=hojeISO().slice(0,8)+"01",un=hist.filter(e=>(e.data||"")>=m0&&soma(e.pedido)>0).reduce((a,e)=>a+soma(e.pedido),0);t+=" · Meta do mês: "+Math.round(un/m*100)+"% ("+un+"/"+m+" un.)"}el.textContent=t}catch(_){}}
 setInterval(pintaMeta,60000);
-function mostraVendedor(){aplicaAcesso();try{clNuvemIni()}catch(_){}
+function mostraVendedor(){aplicaAcesso();try{expPinta()}catch(_){}try{clNuvemIni()}catch(_){}
   const n=(perfil&&perfil.nome)||lsG("mpv:nome")||"",pp=(perfil&&perfil.papel)||lsG("mpv:papel")||"vendedor";
   $("vnd").textContent=n?rotP(pp)+": "+U(n):"";pintaMeta();try{ocMarca($("t-entrega"),rotAbaEnt(),null)}catch(_){}
   $("sair").hidden=true;$("msen").hidden=true;
@@ -1868,7 +1872,7 @@ function supAbrir(){if(!ehSup())return;if(!sup.dia)sup.dia=hojeISO();if(!$("sp")
 function supLiga(){
   if(!sup.uv)sup.uv=fbDb.collection("vendedores").onSnapshot(sn=>{const vv={};sn.docs.forEach(d=>{vv[d.id]=d.data()||{}});sup.vend=vv;supDocs();supRender()},e=>{$("spm").textContent="Sem permissão para ver os vendedores. Confira se sua conta está marcada como supervisor no Firebase."});
   supDocs()}
-function supMotivos(){Object.keys(sup.vend).filter(u=>vende(sup.vend[u])).forEach(uid=>{const lk="cfg|"+uid;if(sup.lst[lk])return;
+function supMotivos(){Object.keys(sup.vend).filter(u=>vende(sup.vend[u])&&veVend(u)).forEach(uid=>{const lk="cfg|"+uid;if(sup.lst[lk])return;
   sup.lst[lk]=fbDb.collection("vendedores/"+uid+"/docs").doc("cfg").onSnapshot(sn=>{try{const j=JSON.parse((sn.data()||{}).j||"{}");sup.mot[uid]=j.motivos||{};(sup.prc=sup.prc||{})[uid]=j.precos||{};(sup.vis=sup.vis||{})[uid]=j.visitas||{}}catch(_){}supRender();try{if($("vh").classList.contains("on"))vhRender()}catch(_){}},()=>{})})}
 /* status de visita sem pedido igual ao da agenda (Abastecido, Sem pedido · Boleto em aberto…) */
 function stSemPed(uid,data,cli){const meu=fbAuth&&fbAuth.currentUser&&fbAuth.currentUser.uid===uid,M=((meu?motivos:sup.mot[uid])||{})[data]||{};
@@ -1913,7 +1917,7 @@ function fiChip(){const b=$("fiav");if(!b)return;const P=ehAdm()?fiPend():[];b.h
     catch(e){diag(e,"fotosAviso")}finally{b.textContent=t0}}}
 const DH={k:"",t:0,docs:[],carr:false};
 function dirHist(a,b){const k=a+"|"+b+"|"+Object.keys(sup.vend).length;if(DH.carr||(DH.k===k&&Date.now()-DH.t<300000))return;DH.carr=true;
-  const U0=Object.keys(sup.vend).filter(u=>vende(sup.vend[u]));
+  const U0=Object.keys(sup.vend).filter(u=>vende(sup.vend[u])&&veVend(u));
   Promise.all(U0.map(u=>fbDb.collection("vendedores/"+u+"/docs").where("data",">=",a).where("data","<=",b).get().then(sn=>sn.docs.filter(d=>d.id.startsWith("p_")).map(d=>{const x=d.data()||{};return {uid:u,id:d.id,data:x.data,cliente:x.cliente,ped:x.ped||0,tro:x.tro||0,status:x.status,ini:x.ini,la:x.la,lo:x.lo,fim:x.fim,j:x.j}})).catch(()=>[])))
   .then(L=>{DH.docs=[].concat(...L);DH.k=k;DH.t=Date.now()}).finally(()=>{DH.carr=false;supRender()})}
 const somaP=L=>{const f=L.filter(x=>(x.ped||0)>0&&x.status&&x.status!=="rascunho");return {fech:f.length,un:f.reduce((a,x)=>a+x.ped,0),tro:L.reduce((a,x)=>a+(x.tro||0),0),vis:L.filter(x=>x.ini).length}};
@@ -1959,7 +1963,7 @@ function dirRender(T,dia,hj){const B=$("spdir");if(!B)return;const AL=$("spal");
   const cmpH=(a,b)=>{if(!CMP)return "";if(a===b)return "<em class='cmp'>igual · era "+b+"</em>";const up=a>b;return "<em class='cmp"+(up?"":" rd")+"'>"+(up?"▲ subiu":"▼ caiu")+(b?" "+Math.abs(Math.round((a-b)/b*100))+"%":"")+" · era "+b+"</em>"};
   const lojasAt=new Set(T.filter(x=>x.ini||(x.ped||0)>0).map(x=>norm(x.cliente||""))).size,vis=T.filter(x=>x.ini).length;
   const fatR=tab?fech.reduce((a,x)=>a+valTab((itensDe(x)||{}).pedido,tab),0):0,troR=tab?T.reduce((a,x)=>a+valTab((itensDe(x)||{}).troca,tab),0):0;
-  const agora=Object.values(sup.docs).filter(x=>x.id&&x.id.startsWith("p_")&&x.data===hj&&x.ini&&!x.fim);
+  const agora=Object.values(sup.docs).filter(x=>veVend(x.uid)).filter(x=>x.id&&x.id.startsWith("p_")&&x.data===hj&&x.ini&&!x.fim);
   // ---- números do diretor: uma grade só ----
   if(ADM){const K=[
       ["Valor dos pedidos",tab?brl(fatR):"—",tab?(fech.length+(fech.length===1?" pedido fechado":" pedidos fechados")+" · troca "+brl(troR)):"Sem tabela de preços cadastrada",""],
@@ -2004,7 +2008,7 @@ function dirRender(T,dia,hj){const B=$("spdir");if(!B)return;const AL=$("spal");
    const tl=Object.values(TL).filter(o=>o.t>0).sort((a,b)=>b.t-a.t).slice(0,5);
    if(tl.length)h+=ddSec("trl","Lojas com mais troca",tl.map(o=>"<div class='db ln'><span><strong>"+esc(o.c)+"</strong><small>"+(o.p?pct(o.t,o.p)+"% do pedido ("+o.p+" un.)":"sem pedido no período")+"</small>"+(tab?"<small>Valor da troca: "+esc(brl(o.r))+"</small>":"")+"</span><b"+(o.p&&pct(o.t,o.p)>10?" class='rd'":"")+">"+o.t+" un.</b></div>").join(""))}
   if(top.length){const mx=top[0][1];h+=ddSec("pr","Produtos mais pedidos",top.map(([n,q])=>"<div class='db'><span>"+esc(n)+"</span><i aria-hidden='true'><em style='width:"+Math.round(q/mx*100)+"%'></em></i><b>"+q+(tab&&tab[n]>0?"<small> · "+esc(brl(q*tab[n]))+"</small>":"")+"</b></div>").join("")+(topT.length?"<b style='display:block;margin-top:10px'>Mais trocados</b>"+topT.map(([n,q])=>"<div class='db t'><span>"+esc(n)+"</span><b>"+q+"</b></div>").join(""):""))}
-  {const pd0=sup.prodD||hj,dias=ADM?[pd0,addD(pd0,-1)]:[pd0],vistos=new Set(),fontes=Object.values(sup.docs).concat(HD||[]);
+  {const pd0=sup.prodD||hj,dias=ADM?[pd0,addD(pd0,-1)]:[pd0],vistos=new Set(),fontes=Object.values(sup.docs).filter(x=>veVend(x.uid)).concat(HD||[]);
    const tabProd=(pd,pr)=>{const it=pr.itens||{},PD={};fontes.forEach(x=>{const k=x.uid+"/"+x.id;if(!x.id||!x.id.startsWith("p_")||x.data!==pd||!x.status||x.status==="rascunho"||!(x.ped>0)||vistos.has(pd+k))return;const e=itensDe(x);if(!e)return;vistos.add(pd+k);Object.entries(e.pedido||{}).forEach(([n,q])=>{if(q>0)PD[n]=(PD[n]||0)+q})});
      const ns=ITENS.filter(n=>PD[n]>0||(it[n]&&(typeof it[n].p==="number"||typeof it[n].e==="number")));
      const tP=ns.reduce((a,n)=>a+(PD[n]||0),0),tPr=ns.reduce((a,n)=>a+((it[n]||{}).p||0),0),tE=ns.reduce((a,n)=>a+((it[n]||{}).e||0),0);
@@ -2022,7 +2026,7 @@ function dirRender(T,dia,hj){const B=$("spdir");if(!B)return;const AL=$("spal");
   document.querySelectorAll("#sp .dal").forEach(el=>{const vai=()=>{const a=al[+el.dataset.al];if(!a)return;OCX=null;if(a[4]){vhAbrir(a[4]);return}if(a[3])alertaAbrir(a[0]+" "+a[1],a[3])};el.onclick=vai;el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();vai()}}});
   $("dirrs").onclick=()=>resumoDir(T,per,at,ant,rotAnt,rk,al,top,mesU);if($("dirmt"))$("dirmt").onclick=metasAbrir}
 function metaCel(u,un){const m=+(((sup.vend[u]||{}).meta)||0);if(!m)return un+" un.";const p=Math.round(un/m*100);return "<b"+(p>=100?" style='color:#1a8f4c'":"")+">"+p+"%</b><small> "+un+"/"+m+(p>=100?" · meta batida":"")+"</small><i class='mtb' aria-hidden='true' style='background:linear-gradient(90deg,"+(p>=100?"#1a8f4c":"var(--brand)")+" "+Math.min(100,p)+"%,var(--line) "+Math.min(100,p)+"%)'></i>"}
-function metasAbrir(){const U0=Object.keys(sup.vend).filter(u=>vende(sup.vend[u])&&(sup.vend[u]||{}).ativo!==false).sort((a,b)=>nomeV(a).localeCompare(nomeV(b),"pt-BR"));
+function metasAbrir(){const U0=Object.keys(sup.vend).filter(u=>vende(sup.vend[u])&&veVend(u)&&(sup.vend[u]||{}).ativo!==false).sort((a,b)=>nomeV(a).localeCompare(nomeV(b),"pt-BR"));
   const C=$("mtc");C.innerHTML=U0.map(u=>"<label class='rr'><span class='t'>"+esc(nomeV(u))+" · "+esc(rotP((sup.vend[u]||{}).papel))+"</span><input type='number' inputmode='numeric' min='0' data-u='"+u+"' value='"+(+((sup.vend[u]||{}).meta||0)||"")+"' placeholder='un./mês' style='width:110px'></label>").join("")||"<p class='vazio'>Nenhum vendedor ativo.</p>";
   $("mtm").textContent="Meta de unidades pedidas no mês para cada pessoa. Deixe em branco para não ter meta.";$("mt").classList.add("on")}
 async function resumoDir(T,per,at,ant,rotAnt,rk,al,top,mesU){const b=$("dirrs"),r0=b.textContent;b.textContent="Gerando…";
@@ -2051,10 +2055,10 @@ function supRender(){if(!$("sp").classList.contains("on")){try{if($("sgv").paren
   const d=sup.dia,hj=hojeISO(),[s0,s1]=supRng(),dia=sup.modo==="dia",tudo=sup.modo==="tudo";
   $("spd").textContent=tudo?"Histórico · últimos "+HIST_DIAS+" dias":dia?(d===hj?"Hoje · ":["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][new Date(d+"T12:00:00").getDay()]+" · ")+dBR(d):dBR(s0)+" a "+dBR(s1);
   $("smd").setAttribute("aria-pressed",dia);$("sms").setAttribute("aria-pressed",sup.modo==="semana");$("smt").setAttribute("aria-pressed",tudo);$("spsem").hidden=sup.modo!=="semana";
-  const todos=Object.values(sup.docs).filter(x=>x.id.startsWith("p_")&&x.data>=s0&&x.data<=s1);
+  const todos=Object.values(sup.docs).filter(x=>veVend(x.uid)).filter(x=>x.id.startsWith("p_")&&x.data>=s0&&x.data<=s1);
   const L=sup.filtro?todos.filter(x=>x.uid===sup.filtro):todos;
   const fech=L.filter(x=>x.status&&x.status!=="rascunho"),un=L.reduce((a,x)=>a+(x.ped||0),0),tr=L.reduce((a,x)=>a+(x.tro||0),0);
-  const agora=Object.values(sup.docs).filter(x=>x.id.startsWith("p_")&&x.data===hj&&x.ini&&!x.fim);
+  const agora=Object.values(sup.docs).filter(x=>veVend(x.uid)).filter(x=>x.id.startsWith("p_")&&x.data===hj&&x.ini&&!x.fim);
   const kp=[["Visitas",L.filter(x=>x.ini).length,(n=>n+(n===1?" finalizada":" finalizadas"))(L.filter(x=>x.ini&&x.fim).length)],["Em visita agora",agora.length,agora.length?agora.map(x=>nomeV(x.uid).split(" ")[0]).join(", "):"ninguém"],
     ["Pedidos fechados",fech.length,L.filter(x=>x.status==="rascunho"&&x.ped>0).length+" em rascunho"],["Unidades pedidas",un,(n=>n+(n===1?" loja":" lojas"))(L.filter(x=>x.ped>0).length)],["Trocas",tr+" un.",un?Math.round(tr/un*100)+"% do pedido":"—"]];
   {const [t0,t1]=sup.etr||[0,0],ns=(x,f)=>(x[f]||0)>=t0&&(x[f]||0)<=t1,E=Object.values(sup.ent||{}).filter(x=>ns(x,"rotaEm")||ns(x,"finEm"));
@@ -2064,9 +2068,9 @@ function supRender(){if(!$("sp").classList.contains("on")){try{if($("sgv").paren
   try{dirRender(todos,dia,hj)}catch(e){diag(e,"dir")}
   {const ke=$("spk").querySelector(".kpe");if(ke)ke.onclick=()=>{try{$("spen").click()}catch(_){}}}
   const V=$("spv");V.innerHTML="";
-  const uids=Object.keys(sup.vend).filter(u=>vende(sup.vend[u])).sort((a,b)=>nomeV(a).localeCompare(nomeV(b),"pt-BR"));
+  const uids=Object.keys(sup.vend).filter(u=>vende(sup.vend[u])&&veVend(u)).sort((a,b)=>nomeV(a).localeCompare(nomeV(b),"pt-BR"));
   if(!uids.length)V.innerHTML='<div class="vazio">Nenhum vendedor cadastrado ainda. Peça para cada um criar a conta no app.</div>';
-  uids.forEach(uid=>{const v=sup.vend[uid]||{},mine=todos.filter(x=>x.uid===uid),hoje=Object.values(sup.docs).filter(x=>x.uid===uid&&x.id.startsWith("p_")&&x.data===hj);
+  uids.forEach(uid=>{const v=sup.vend[uid]||{},mine=todos.filter(x=>x.uid===uid),hoje=Object.values(sup.docs).filter(x=>veVend(x.uid)).filter(x=>x.uid===uid&&x.id.startsWith("p_")&&x.data===hj);
     const ab=hoje.find(x=>x.ini&&!x.fim),ult=Math.max(0,...hoje.map(x=>x.ts||0));
     const b=document.createElement("button");b.className="vc";b.setAttribute("aria-pressed",sup.filtro===uid);
     const st=ab?"● Em visita · "+ab.cliente+" desde "+ab.ini:ult?"Última atividade hoje às "+hhDe(ult):v.ultimoAcesso?"Último acesso "+new Date(v.ultimoAcesso).toLocaleDateString("pt-BR")+" "+hhDe(v.ultimoAcesso):"Ainda não usou o app";
@@ -2076,7 +2080,7 @@ function supRender(){if(!$("sp").classList.contains("on")){try{if($("sgv").paren
   // ---- motoristas: cards com produtividade no período ----
   {const M=$("spmv"),mots=Object.keys(sup.vend).filter(u=>(sup.vend[u]||{}).papel==="motorista"&&(sup.vend[u]||{}).ativo!==false).sort((a,b)=>nomeV(a).localeCompare(nomeV(b),"pt-BR"));
    $("spmot").hidden=M.hidden=!mots.length;M.innerHTML="";const [e0,e1]=sup.etr||[0,0],EN=Object.values(sup.ent||{});
-   mots.forEach(uid=>{const v=sup.vend[uid]||{},nm=U(v.nome||""),D=Object.values(sup.docs).filter(x=>x.uid===uid&&x.id&&x.id.startsWith("m_")&&x.data>=s0&&x.data<=s1);
+   mots.forEach(uid=>{const v=sup.vend[uid]||{},nm=U(v.nome||""),D=Object.values(sup.docs).filter(x=>veVend(x.uid)).filter(x=>x.uid===uid&&x.id&&x.id.startsWith("m_")&&x.data>=s0&&x.data<=s1);
      let par=0,tm=0,tn=0,fot=0,dur=0,dn=0;D.forEach(x=>{if(x.ini&&x.fim&&x.fim>x.ini){dur+=(x.fim-x.ini)/60000;dn++}Object.values(x.p||{}).forEach(q=>{if(!q)return;if(q.c){par++;if(q.s&&q.s>q.c){tm+=(q.s-q.c)/60000;tn++}}Object.values(q.fo||{}).forEach(L=>{if(Array.isArray(L))fot+=L.length})})});
      const fin=EN.filter(e=>e.fin&&U(e.finPor||"")===nm&&(e.finEm||0)>=e0&&(e.finEm||0)<=e1).length,ocs=EN.reduce((a,e)=>a+Object.values(e.oc||{}).filter(o=>o&&!o.sis&&o.uid===uid&&(o.ts||0)>=e0&&(o.ts||0)<=e1).length,0);
      const hjD=D.find(x=>x.data===hj),rotas=D.filter(x=>x.ini).length,ult=D.filter(x=>x.ini).map(x=>x.data).sort().pop()||"";
@@ -2118,8 +2122,8 @@ function supGerencia(){const L=$("sgacc");if(!L)return;L.innerHTML="";const me=f
     r.innerHTML="<span class='gn'><b>"+esc(nomeV(uid))+"</b>"+" · "+rotPDev(v.papel).toLowerCase()+"<small>"+esc(v.email||"")+(v.trocarSenha?" · aguardando 1º acesso":"")+"<br><span class='pr' data-u='"+esc(uid)+"'>"+presTxt(v)+"</span>"+(v.disp?" · "+esc(v.dispNome||"aparelho")+" conectado":"")+(v.ativo===false?" · <span class='off'>"+(v.pendente?"pedido de acesso":"desativado")+"</span>":"")+"</small></span>";
     const mx=uid!==me&&(dono||v.papel!=="developer");
     const sel=document.createElement("select");sel.className="sec";sel.setAttribute("aria-label","Perfil");
-    [["vendedor","Vendedor"],["promotor","Promotor"],["motorista","Motorista"],["producao","Produção"],["expedicao","Expedição"],["faturamento","Faturamento"],["supervisor","Supervisor"],["admin","Diretor"]].forEach(([k,t])=>{const o=document.createElement("option");o.value=k;o.textContent=t;sel.appendChild(o)});
-    sel.value=["promotor","motorista","producao","expedicao","faturamento","supervisor","admin"].includes(v.papel)?v.papel:"vendedor";
+    [["vendedor","Vendedor"],["promotor","Promotor"],["motorista","Motorista"],["producao","Produção"],["expedicao","Expedição"],["expedicao_v","Expedição + vendedor"],["faturamento","Faturamento"],["supervisor","Supervisor"],["admin","Diretor"]].forEach(([k,t])=>{const o=document.createElement("option");o.value=k;o.textContent=t;sel.appendChild(o)});
+    sel.value=(v.papel==="expedicao"&&v.vendeu===true)?"expedicao_v":(["promotor","motorista","producao","expedicao","faturamento","supervisor","admin"].includes(v.papel)?v.papel:"vendedor");
     const rs=document.createElement("button");rs.className="sec";rs.textContent="Redefinir senha";
     rs.onclick=async()=>{if(!v.email)return;if(rs.dataset.c!=="1"){rs.dataset.c="1";rs.textContent="Enviar e-mail?";setTimeout(()=>{rs.dataset.c="";rs.textContent="Redefinir senha"},3000);return}
       try{await fbAuth.sendPasswordResetEmail(v.email);rs.textContent="E-mail enviado"}catch(e){rs.textContent="Falhou"}};
@@ -2138,7 +2142,13 @@ function supGerencia(){const L=$("sgacc");if(!L)return;L.innerHTML="";const me=f
         catch(e){ex.disabled=false;ex.textContent="Falhou";$("nvm").textContent=erroTxt(e)}};
       r.appendChild(ex)}
     if(mx){const pf=sel;
-      pf.onchange=async()=>{if(v.ativo===false&&v.pendente)return;try{await fbDb.collection("vendedores").doc(uid).set({papel:pf.value},{merge:true})}catch(e){pf.value=v.papel||"vendedor"}};r.appendChild(pf)}
+      pf.onchange=async()=>{if(v.ativo===false&&v.pendente)return;
+        const ev=pf.value==="expedicao_v",dados=ev?{papel:"expedicao",vendeu:true}:(pf.value==="expedicao"?{papel:"expedicao",vendeu:false}:{papel:pf.value});
+        try{await fbDb.collection("vendedores").doc(uid).set(dados,{merge:true})}catch(e){pf.value=v.papel||"vendedor"}};r.appendChild(pf)}
+    if(mx&&dono){const oc=document.createElement("button");oc.className="sec";const pinta=()=>{oc.textContent=v.oculto===true?"🙈 Oculto no painel":"👁 Visível no painel"};pinta();
+      oc.onclick=async()=>{const novo=!(v.oculto===true);oc.disabled=true;
+        try{await fbDb.collection("vendedores").doc(uid).set({oculto:novo},{merge:true});v.oculto=novo;pinta()}
+        catch(e){$("nvm").textContent=erroTxt(e)}oc.disabled=false};r.appendChild(oc)}
     if(mx){const at=document.createElement("button");at.className="sec";const rotAt=v.ativo===false?(v.pendente?"Liberar como…":"Reativar"):"Desativar";at.textContent=rotAt;
       at.onclick=async()=>{if(at.dataset.c!=="1"){at.dataset.c="1";at.textContent=v.ativo===false&&v.pendente?"Liberar como "+(sel.selectedOptions[0]||{}).text+"?":"Confirmar?";setTimeout(()=>{at.dataset.c="";at.textContent=rotAt},4000);return}
         at.dataset.c="";const dados={ativo:v.ativo===false,pendente:false};if(v.ativo===false&&v.pendente)dados.papel=sel.value;
@@ -2160,7 +2170,7 @@ $("nvb").onclick=async()=>{const b=$("nvb"),m=$("nvm"),nome=U($("nvn").value).tr
     await a2.signOut();
     const ref=fbDb.collection("vendedores").doc(uid),ex=await ref.get().catch(()=>null);
     if(ex&&ex.exists){m.textContent="Esse e-mail já tem acesso liberado"+(ex.data().nome?" ("+ex.data().nome+")":"")+". Veja na lista acima.";return}
-    await ref.set({nome,email:em,papel:(["supervisor","promotor","motorista","producao","expedicao","faturamento","admin"].includes($("nvp").value)?$("nvp").value:"vendedor"),ativo:true,trocarSenha:true,criadoEm:Date.now(),criadoPor:fbAuth.currentUser.uid});
+    await ref.set({nome,email:em,papel:($("nvp").value==="expedicao_v"?"expedicao":(["supervisor","promotor","motorista","producao","expedicao","faturamento","admin"].includes($("nvp").value)?$("nvp").value:"vendedor")),vendeu:$("nvp").value==="expedicao_v",ativo:true,trocarSenha:true,criadoEm:Date.now(),criadoPor:fbAuth.currentUser.uid});
     m.textContent=(jaTinha?"Acesso liberado para ":"Acesso criado para ")+nome+". Passe a ela: "+em+" · senha "+se;$("nvn").value="";$("nve").value="";$("nvs").value="";$("nvr").hidden=true}
   catch(e){m.textContent=erroTxt(e)}
   finally{b.disabled=false;b.textContent="Criar acesso"}};
@@ -2183,7 +2193,7 @@ async function rlBusca(forca){
   const c=rl.cache[key];if(!forca&&c&&Date.now()-c.t<180000){rl.dados=c;rlRender();return}
   m.textContent="Carregando…";$("rlc").innerHTML="";
   try{const out=[];
-    await Promise.all(Object.keys(sup.vend).filter(u=>vende(sup.vend[u])).map(async uid=>{
+    await Promise.all(Object.keys(sup.vend).filter(u=>vende(sup.vend[u])&&veVend(u)).map(async uid=>{
       const sn=await fbDb.collection("vendedores/"+uid+"/docs").where("data",">=",a).where("data","<=",b).get();
       sn.docs.forEach(d=>{if(!d.id.startsWith("p_"))return;let e;try{e=normEnt(JSON.parse((d.data()||{}).j))}catch(_){return}if(!e||!e.id)return;e.uid=uid;out.push(e)})}));
     let pr={};if(ehAdm()){try{const ps=await fbDb.collection("producao").where("d",">=",a).where("d","<=",b).get();ps.docs.forEach(x=>{const v=x.data()||{};pr[v.d||x.id]=v})}catch(_){}}
@@ -2237,7 +2247,7 @@ function rlRender(){const C=$("rlc"),R=rlCalc(rl.tipo==="producao");$("rlt").tex
   if(!R.es.length){C.innerHTML=h+"<p class='msg'>Nenhum registro neste período.</p>";return}
   // por vendedor
   if(!rl.uid){
-    const rows=Object.keys(sup.vend).sort((a,b)=>nomeV(a).localeCompare(nomeV(b),"pt-BR")).map(uid=>{const x=R.es.filter(e=>e.uid===uid);if(!x.length)return null;
+    const rows=Object.keys(sup.vend).filter(u=>veVend(u)).sort((a,b)=>nomeV(a).localeCompare(nomeV(b),"pt-BR")).map(uid=>{const x=R.es.filter(e=>e.uid===uid);if(!x.length)return null;
       const pe=x.filter(e=>rlOk(e)&&soma(e.pedido)>0),u=pe.reduce((a,e)=>a+soma(e.pedido),0),t=x.filter(rlOk).reduce((a,e)=>a+soma(e.troca),0);
       return {n:nomeV(uid),v:x.filter(e=>e.visita&&e.visita.ini).length,p:pe.length,u,t}}).filter(Boolean);
     h+="<h3>Por vendedor</h3><table class='tx'><tr><th>Vendedor</th><th class='n'>Visitas</th><th class='n'>Pedidos</th><th class='n'>Un.</th><th class='n'>Trocas</th></tr>"+rows.map(r=>"<tr><td>"+esc(r.n)+"</td><td class='n'>"+r.v+"</td><td class='n'>"+r.p+"</td><td class='n'>"+r.u+"</td><td class='n'>"+r.t+"</td></tr>").join("")+
@@ -2361,7 +2371,7 @@ $("rlp").onclick=async()=>{const R=rlCalc(true);
   catch(e){$("rlm").textContent="Não foi possível gerar a lista."}
   b.textContent="Lista de produção"};
 function rlAbrir(){if(!ehSup())return;if(!rl.dia)rl.dia=sup.dia||hojeISO();
-  const sel=$("rlv");sel.innerHTML="<option value=''>Toda a equipe de vendas</option>"+Object.keys(sup.vend).filter(u=>vende(sup.vend[u])).sort((a,b)=>nomeV(a).localeCompare(nomeV(b),"pt-BR")).map(u=>"<option value='"+esc(u)+"'>"+esc(nomeV(u))+"</option>").join("");sel.value=rl.uid;
+  const sel=$("rlv");sel.innerHTML="<option value=''>Toda a equipe de vendas</option>"+Object.keys(sup.vend).filter(u=>vende(sup.vend[u])&&veVend(u)).sort((a,b)=>nomeV(a).localeCompare(nomeV(b),"pt-BR")).map(u=>"<option value='"+esc(u)+"'>"+esc(nomeV(u))+"</option>").join("");sel.value=rl.uid;
   $("rl").classList.add("on");rlBusca(false)}
 function rlModo(m){rl.modo=m;[["dia","rld"],["semana","rls"],["mes","rlm2"]].forEach(([k,id])=>$(id).setAttribute("aria-pressed",k===m));rlBusca(false)}
 $("spr").onclick=rlAbrir;$("rlx").onclick=()=>$("rl").classList.remove("on");
@@ -3855,7 +3865,7 @@ const podeProd=()=>!!(perfil&&/^(producao|admin|developer)$/.test(perfil.papel||
 const prEditando=()=>{const a=document.activeElement;return !!(a&&a.closest&&a.closest(".prt"))};
 const ehFab=()=>!!(perfil&&/^(producao|expedicao|faturamento)$/.test(perfil.papel||"")&&fbDb&&fbAuth&&fbAuth.currentUser);
 function fabPronto(){if((fab.dosp&&ehSup())||fab.dmot)return;if(!ehFab()){fabDesliga();return}fab.dosp=false;fabAbrir(perfil.papel)}
-function fabAbrir(m){try{pcPinta()}catch(_){}fab.modo=m;fab.mx=!!perfil&&perfil.papel==="motorista";try{$("fab").classList.toggle("so",!!perfil&&perfil.papel==="admin")}catch(_){}if(fab.ud&&m!=="expedicao"){if(fab.un){fab.un();fab.un=null}fab.ud=null}if(fab.upd&&m!=="producao"){if(fab.upr){fab.upr();fab.upr=null}fab.upd=null}if(!fab.dia)fab.dia=(m==="expedicao"?addD(hojeISO(),-1):hojeISO());$("fabt").textContent=rotP(m);$("fabq").textContent=quemTxt();$("fabs").textContent="Voltar";$("fabs").hidden=!(fab.dosp||fab.dmot);$("fab").classList.add("on");fabBusca();
+function fabAbrir(m){try{pcPinta()}catch(_){}try{expPinta()}catch(_){}fab.modo=m;fab.mx=!!perfil&&perfil.papel==="motorista";try{$("fab").classList.toggle("so",!!perfil&&perfil.papel==="admin")}catch(_){}if(fab.ud&&m!=="expedicao"){if(fab.un){fab.un();fab.un=null}fab.ud=null}if(fab.upd&&m!=="producao"){if(fab.upr){fab.upr();fab.upr=null}fab.upd=null}if(!fab.dia)fab.dia=(m==="expedicao"?addD(hojeISO(),-1):hojeISO());$("fabt").textContent=rotP(m);$("fabq").textContent=quemTxt();$("fabs").textContent="Voltar";$("fabs").hidden=!(fab.dosp||fab.dmot);$("fab").classList.add("on");fabBusca();
   if(!fab.iv)fab.iv=setInterval(()=>{if(!document.hidden&&$("fab").classList.contains("on"))fabBusca(true)},90000)}
 function fabDesliga(){fab.dosp=false;fab.dmot=false;fab.mx=false;if(fab.upr){fab.upr();fab.upr=null}fab.upd=null;fab.pr={};if(fab.un){fab.un();fab.un=null}if(fab.ue){fab.ue();fab.ue=null}fab.ed=null;fab.ent={};if(fab.iv){clearInterval(fab.iv);fab.iv=null}fab.es=[];fab.ant=[];fab.sep={};fab.sepAnt={};fab.ud=null;$("fab").classList.remove("on")}
 const fabK=e=>e.k.replace("/","_");
@@ -3997,7 +4007,7 @@ async function rmCarrega(){rm.paradas=[];rmRender();if(!rm.dia)return;
   try{const sn=await fbDb.collection("rotas").doc(rm.dia+"_"+rm.mot).get();rm.paradas=sn.exists?((sn.data()||{}).paradas||[]):[]}catch(e){$("rmg").textContent="Não consegui ler a rota salva ("+(e.code||e.message)+")."}
   rmRender()}
 function rmProntos(){const naRota=x=>rm.paradas.some(p=>p.ref===x.uid+"/"+x.id),entregue=x=>!!(((sup.ent||{})[x.uid+"_"+x.id]||{}).fin);
-  const hoje=Object.values(sup.docs).filter(x=>x.id.startsWith("p_")&&x.data===rm.dia&&x.status&&x.status!=="rascunho"&&(x.ped||0)>0&&(!entregue(x)||naRota(x)))
+  const hoje=Object.values(sup.docs).filter(x=>veVend(x.uid)).filter(x=>x.id.startsWith("p_")&&x.data===rm.dia&&x.status&&x.status!=="rascunho"&&(x.ped||0)>0&&(!entregue(x)||naRota(x)))
   .sort((a,b)=>(a.cliente||"").localeCompare(b.cliente||"","pt-BR"));
   const ja=new Set(hoje.map(x=>x.uid+"/"+x.id));return hoje.concat((rm.ant||[]).filter(x=>!ja.has(x.uid+"/"+x.id)&&(x.ped||0)>0).sort((a,b)=>(a.data||"").localeCompare(b.data||"")))}
 function rmRender(){if(!$("rm").classList.contains("on"))return;
@@ -4149,7 +4159,7 @@ $("mdj").onclick=async()=>{const D=mdDados();if(!D.length){$("mdm").textContent=
     $("md").classList.remove("on");abrirPrev("Relatório de entregas pronto. Toque em Salvar JPG ou Salvar PDF.")}
   catch(e){$("mdm").textContent="Não consegui gerar o relatório."}
   b.textContent="Gerar relatório (JPG)"};
-const VER="256";
+const VER="257";
 let swReg=null,pediuAtt=false,recarregando=false;
 function mostraAtt(w){const e=$("attb");if(!e||e.dataset.on==="1")return;e.dataset.on="1";pintaBarras();
   $("attok").onclick=()=>{$("attok").textContent="Atualizando…";pediuAtt=true;
@@ -4168,6 +4178,17 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||/^(localhost|127
 }
 async function swNovo(w){let v="";try{const r=await fetch("versao.txt?t="+Date.now(),{cache:"no-store"});if(r.ok)v=(await r.text()).trim()}catch(e){}
   if(v&&v===VER){try{w.postMessage({tipo:"atualizar"})}catch(e){}return}mostraAtt(w)}
+/* Expedição + vendedor: a mesma conta abre na expedição e troca para vender */
+function expPinta(){try{const d=expDupla(),a=$("fabvd"),b=$("vdex");
+  if(a)a.hidden=!(d&&perfil.papel==="expedicao");
+  if(b)b.hidden=!(d&&perfil.papel!=="expedicao")}catch(e){}}
+function expVai(p){if(!expDupla())return;perfil.papel=p;
+  /* mostraVendedor chama fabPronto: com papel "expedicao" a tela de expedição abre sozinha; com "vendedor" ela fecha */
+  try{mostraVendedor()}catch(e){}try{render()}catch(e){}
+  try{if(p==="expedicao"&&ehFab()&&!$("fab").classList.contains("on"))fabAbrir("expedicao")}catch(e){}
+  try{expPinta()}catch(e){}try{window.scrollTo(0,0)}catch(e){}}
+$("fabvd").onclick=()=>expVai("vendedor");
+$("vdex").onclick=()=>expVai("expedicao");
 function sbPinta(){const b=$("cfsb");if(!b)return;b.disabled=false;b.textContent=cadSb?"▶ Tirar o app do standby (liberar)":"⏸ Colocar o app em standby"}
 let sbArm=0;
 $("cfsb").onclick=async()=>{const b=$("cfsb");if(!fbDb){b.textContent="Sem nuvem agora: tente com internet";return}
