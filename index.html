@@ -1254,6 +1254,13 @@ function normVis(v){const n=novaVis();if(v&&typeof v==="object"){["ini","fim","c
   if(n.tr!=="sim"&&n.tr!=="nao")n.tr="";if(n.pd!=="sim"&&n.pd!=="nao")n.pd="";n.ctt=U(n.ctt);return n}
 let visita=novaVis();
 const hhmm=()=>{const t=new Date();return String(t.getHours()).padStart(2,"0")+":"+String(t.getMinutes()).padStart(2,"0")};
+/* Horário da visita: estas pessoas marcam pelo botão, mas não editam os campos Chegada e Saída. O developer sempre edita. */
+const SO_MARCA_VIS=["expedito"];
+function visTravado(){try{
+  if(lsG("mpv:papelReal")==="developer")return false;
+  try{if(ehDev())return false}catch(e){}
+  const n=norm((typeof perfil!=="undefined"&&perfil&&perfil.nome)||lsG("mpv:nome")||"");
+  return !!n&&SO_MARCA_VIS.some(x=>n.includes(x))}catch(e){return false}}
 function renderVisBar(){const b=$("vbb"),t=$("vbtx");b.dataset.c="";
   if(!visita.ini){t.textContent="Visita não iniciada";b.textContent="Iniciar visita";b.className=""}
   else if(!visita.fim){t.textContent="● Visita em andamento desde "+visita.ini;b.textContent="Finalizar visita";b.className="fin"}
@@ -1282,7 +1289,9 @@ function atualizaTxt(){$("vtxt").textContent=textoChecklist()}
 function renderVis(){
   preencheCtt();
   const set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v||""};
-  set("vini",visita.ini);set("vfim",visita.fim);visFotos();set("vctt",visita.ctt);set("vexp",visita.exp);set("vvp",visita.vp);set("vopv",visita.opv);
+  set("vini",visita.ini);set("vfim",visita.fim);
+  try{const tv=visTravado();["vini","vfim"].forEach(id=>{const e=$(id);e.disabled=tv;e.title=tv?"Marcado pelo botão Iniciar/Finalizar visita":""})}catch(e){}
+  visFotos();set("vctt",visita.ctt);set("vexp",visita.exp);set("vvp",visita.vp);set("vopv",visita.opv);
   [["tr","troca"],["pd","pedido"]].forEach(([k,m])=>{const val=snVis(k,m),[bs,bn]=document.querySelectorAll('#vis .sn[data-k="'+k+'"] button');
     bs.setAttribute("aria-pressed",val==="sim");bn.setAttribute("aria-pressed",val==="nao");
     $("vauto_"+k).textContent=visita[k]?"escolhido por você · toque de novo para voltar ao automático":"automático: "+(soma(state[m])>0?(m==="troca"?"há troca lançada":"há pedido lançado"):(m==="troca"?"nenhuma troca lançada":"nenhum pedido lançado"))});
@@ -1291,7 +1300,7 @@ function renderVis(){
 document.querySelectorAll('#vis .sn').forEach(sn=>{const k=sn.dataset.k,[bs,bn]=sn.querySelectorAll("button");
   bs.onclick=()=>{visita[k]=visita[k]==="sim"?"":"sim";renderVis();agenda()};bn.onclick=()=>{visita[k]=visita[k]==="nao"?"":"nao";renderVis();agenda()}});
 [["vctt","ctt"],["vexp","exp"],["vvp","vp"],["vopv","opv"]].forEach(([id,k])=>$(id).addEventListener("input",()=>{visita[k]=$(id).value;atualizaTxt();agenda()}));
-[["vini","ini"],["vfim","fim"]].forEach(([id,k])=>$(id).addEventListener("input",()=>{visita[k]=$(id).value;if(k==="ini"&&!visita.ini)visita.fim="";renderVisBar();contar();atualizaTxt();agenda()}));
+[["vini","ini"],["vfim","fim"]].forEach(([id,k])=>$(id).addEventListener("input",()=>{if(visTravado()){$(id).value=visita[k]||"";return}visita[k]=$(id).value;if(k==="ini"&&!visita.ini)visita.fim="";renderVisBar();contar();atualizaTxt();agenda()}));
 document.querySelectorAll('#vis .chips button').forEach(b=>b.onclick=()=>{const k=b.dataset.f;visita[k]="OK";renderVis();agenda()});
 // ===== Ciclo das fotos: o diretor (administrador) vê ou libera; 7 dias depois a foto é apagada =====
 const FOTO_DIAS=7,FOTO_AVISO=6,DIA_MS=864e5;
@@ -4140,7 +4149,7 @@ $("mdj").onclick=async()=>{const D=mdDados();if(!D.length){$("mdm").textContent=
     $("md").classList.remove("on");abrirPrev("Relatório de entregas pronto. Toque em Salvar JPG ou Salvar PDF.")}
   catch(e){$("mdm").textContent="Não consegui gerar o relatório."}
   b.textContent="Gerar relatório (JPG)"};
-const VER="255";
+const VER="256";
 let swReg=null,pediuAtt=false,recarregando=false;
 function mostraAtt(w){const e=$("attb");if(!e||e.dataset.on==="1")return;e.dataset.on="1";pintaBarras();
   $("attok").onclick=()=>{$("attok").textContent="Atualizando…";pediuAtt=true;
