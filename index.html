@@ -219,7 +219,7 @@ body.pc #fab .xa button{flex:1 1 auto;min-height:46px;font-size:15px}
 #fsx{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:6;padding:10px 16px;border-radius:10px;border:0;background:rgba(0,0,0,.7);color:#fff;font:800 15px Archivo,sans-serif}
 [hidden]{display:none!important}
 .hcfg{margin-left:auto;flex:none;width:44px;height:44px;border-radius:12px;border:2px solid var(--on);background:transparent;color:var(--on);font-size:20px;line-height:1;padding:0!important;display:flex;align-items:center;justify-content:center}
-#hbtn,#abtn,#sbtn,#ucm{padding:10px 14px;border-radius:10px;border:2px solid var(--on);background:transparent;color:var(--on);font:800 14px Archivo,sans-serif}
+#hbtn,#abtn,#sbtn,#ucm,#vdex{padding:10px 14px;border-radius:10px;border:2px solid var(--on);background:transparent;color:var(--on);font:800 14px Archivo,sans-serif}
 #ucm{background:var(--on);color:var(--brand)}
 .spb{justify-content:flex-start}.spb b{margin-right:auto}.spb button.m{padding:6px 10px;border-radius:14px;border:1.5px solid var(--line);background:transparent;color:inherit;font:700 12.5px Archivo,sans-serif}
 .spb.ok{border-color:#0b7a75;background:rgba(11,122,117,.08)}
@@ -3870,7 +3870,7 @@ const podeProd=()=>!!(perfil&&/^(producao|admin|developer)$/.test(perfil.papel||
 const prEditando=()=>{const a=document.activeElement;return !!(a&&a.closest&&a.closest(".prt"))};
 const ehFab=()=>!!(perfil&&/^(producao|expedicao|faturamento)$/.test(perfil.papel||"")&&fbDb&&fbAuth&&fbAuth.currentUser);
 function fabPronto(){if((fab.dosp&&ehSup())||fab.dmot)return;if(!ehFab()){fabDesliga();return}fab.dosp=false;fabAbrir(perfil.papel)}
-function fabAbrir(m){try{pcPinta()}catch(_){}try{expPinta()}catch(_){}fab.modo=m;fab.mx=!!perfil&&perfil.papel==="motorista";try{$("fab").classList.toggle("so",!!perfil&&perfil.papel==="admin")}catch(_){}if(fab.ud&&m!=="expedicao"){if(fab.un){fab.un();fab.un=null}fab.ud=null}if(fab.upd&&m!=="producao"){if(fab.upr){fab.upr();fab.upr=null}fab.upd=null}if(!fab.dia)fab.dia=(m==="expedicao"?addD(hojeISO(),-1):hojeISO());$("fabt").textContent=rotP(m);$("fabq").textContent=quemTxt();$("fabs").textContent="Voltar";$("fabs").hidden=!(fab.dosp||fab.dmot);$("fab").classList.add("on");fabBusca();
+function fabAbrir(m){try{pcPinta()}catch(_){}try{expPinta()}catch(_){}fab.modo=m;fab.mx=!!perfil&&perfil.papel==="motorista";try{$("fab").classList.toggle("so",!!perfil&&perfil.papel==="admin")}catch(_){}if(fab.ud&&m!=="expedicao"){if(fab.un){fab.un();fab.un=null}fab.ud=null}if(fab.upd&&m!=="producao"){if(fab.upr){fab.upr();fab.upr=null}fab.upd=null}if(!fab.dia)fab.dia=(m==="expedicao"?addD(hojeISO(),-1):hojeISO());$("fabt").textContent=rotP(m);$("fabq").textContent=quemTxt();try{semEco("fabq","fabt")}catch(_){}$("fabs").textContent="Voltar";$("fabs").hidden=!(fab.dosp||fab.dmot);$("fab").classList.add("on");fabBusca();
   if(!fab.iv)fab.iv=setInterval(()=>{if(!document.hidden&&$("fab").classList.contains("on"))fabBusca(true)},90000)}
 function fabDesliga(){fab.dosp=false;fab.dmot=false;fab.mx=false;if(fab.upr){fab.upr();fab.upr=null}fab.upd=null;fab.pr={};if(fab.un){fab.un();fab.un=null}if(fab.ue){fab.ue();fab.ue=null}fab.ed=null;fab.ent={};if(fab.iv){clearInterval(fab.iv);fab.iv=null}fab.es=[];fab.ant=[];fab.sep={};fab.sepAnt={};fab.ud=null;$("fab").classList.remove("on")}
 const fabK=e=>e.k.replace("/","_");
@@ -4164,7 +4164,7 @@ $("mdj").onclick=async()=>{const D=mdDados();if(!D.length){$("mdm").textContent=
     $("md").classList.remove("on");abrirPrev("Relatório de entregas pronto. Toque em Salvar JPG ou Salvar PDF.")}
   catch(e){$("mdm").textContent="Não consegui gerar o relatório."}
   b.textContent="Gerar relatório (JPG)"};
-const VER="258";
+const VER="259";
 let swReg=null,pediuAtt=false,recarregando=false;
 function mostraAtt(w){const e=$("attb");if(!e||e.dataset.on==="1")return;e.dataset.on="1";pintaBarras();
   $("attok").onclick=()=>{$("attok").textContent="Atualizando…";pediuAtt=true;
@@ -4186,7 +4186,13 @@ async function swNovo(w){let v="";try{const r=await fetch("versao.txt?t="+Date.n
 /* Expedição + vendedor: a mesma conta abre na expedição e troca para vender */
 function expPinta(){try{const d=expDupla(),a=$("fabvd"),b=$("vdex");
   if(a)a.hidden=!(d&&perfil.papel==="expedicao");
-  if(b)b.hidden=!(d&&perfil.papel!=="expedicao")}catch(e){}}
+  if(b)b.hidden=!(d&&perfil.papel!=="expedicao");
+  /* quem é da expedição não usa agenda de rota */
+  if(d){const ag=$("abtn");if(ag)ag.hidden=true}}catch(e){}}
+/* Cabeçalho: não repetir a mesma palavra duas vezes (ex.: "Expedição: FULANO" + "Expedição") */
+function semEco(idQuem,idSub){try{const q=$(idQuem),s=$(idSub);if(!q||!s)return;
+  const a=norm(q.textContent||""),b=norm(s.textContent||"");
+  s.hidden=!!(a&&b&&(a===b||a.startsWith(b+":")||a.startsWith(b+" ")))}catch(e){}}
 function expVai(p){if(!expDupla())return;perfil.papel=p;
   /* mostraVendedor chama fabPronto: com papel "expedicao" a tela de expedição abre sozinha; com "vendedor" ela fecha */
   try{mostraVendedor()}catch(e){}try{render()}catch(e){}
