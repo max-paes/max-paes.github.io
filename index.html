@@ -250,6 +250,11 @@ body.pc #fab .xa button{flex:1 1 auto;min-height:46px;font-size:15px}
 #sgs{background:#1faa59;border-color:#1faa59;color:#fff}
 #sgin{box-sizing:border-box}
 select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px;width:100%}
+.micw{position:relative;display:block}
+.micw>textarea{padding-right:46px}
+.micb{position:absolute;right:7px;bottom:9px;width:36px;height:36px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:17px;line-height:1;cursor:pointer;z-index:3}
+.micb.ouvindo{background:#e8352e;border-color:#e8352e;color:#fff;animation:micpulsa 1.1s infinite}
+@keyframes micpulsa{0%,100%{opacity:1}50%{opacity:.5}}
 textarea{min-height:80px;resize:vertical}
 .warn{color:#b3261e;font-weight:700}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .warn{color:#ff9a8f}}
@@ -4159,7 +4164,7 @@ $("mdj").onclick=async()=>{const D=mdDados();if(!D.length){$("mdm").textContent=
     $("md").classList.remove("on");abrirPrev("Relatório de entregas pronto. Toque em Salvar JPG ou Salvar PDF.")}
   catch(e){$("mdm").textContent="Não consegui gerar o relatório."}
   b.textContent="Gerar relatório (JPG)"};
-const VER="257";
+const VER="258";
 let swReg=null,pediuAtt=false,recarregando=false;
 function mostraAtt(w){const e=$("attb");if(!e||e.dataset.on==="1")return;e.dataset.on="1";pintaBarras();
   $("attok").onclick=()=>{$("attok").textContent="Atualizando…";pediuAtt=true;
@@ -4189,6 +4194,38 @@ function expVai(p){if(!expDupla())return;perfil.papel=p;
   try{expPinta()}catch(e){}try{window.scrollTo(0,0)}catch(e){}}
 $("fabvd").onclick=()=>expVai("vendedor");
 $("vdex").onclick=()=>expVai("expedicao");
+/* Microfone: ditar por voz em qualquer campo de observação */
+const FALA=(()=>{try{return window.SpeechRecognition||window.webkitSpeechRecognition||null}catch(e){return null}})();
+let micAtv=null;
+function micOff(b){try{if(b){b.textContent="🎤";b.classList.remove("ouvindo")}}catch(e){}if(micAtv&&(!b||micAtv.b===b))micAtv=null}
+function micStop(){try{if(micAtv&&micAtv.r)micAtv.r.stop()}catch(e){}}
+function micOn(ta,b){if(!FALA)return;
+  if(micAtv&&micAtv.b===b){micStop();return}
+  micStop();
+  let r;try{r=new FALA()}catch(e){return}
+  r.lang="pt-BR";r.continuous=true;r.interimResults=true;
+  const base=ta.value||"";let fim="";
+  r.onresult=e=>{let meio="";
+    for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;
+      if(e.results[i].isFinal)fim+=t;else meio+=t}
+    const novo=(fim+" "+meio).replace(/\s+/g," ").trim();
+    ta.value=base?(base.replace(/\s+$/,"")+(novo?" "+novo:"")):novo;
+    if(ta.maxLength>0&&ta.value.length>ta.maxLength)ta.value=ta.value.slice(0,ta.maxLength);
+    try{ta.dispatchEvent(new Event("input",{bubbles:true}))}catch(_){}};
+  r.onerror=()=>micOff(b);
+  r.onend=()=>{try{ta.dispatchEvent(new Event("change",{bubbles:true}))}catch(_){}micOff(b)};
+  micAtv={r,b};b.textContent="⏹";b.classList.add("ouvindo");
+  try{r.start()}catch(e){micOff(b)}}
+function micPoe(ta){if(!FALA||!ta||ta.dataset.mic||!ta.parentNode)return;ta.dataset.mic="1";
+  const w=document.createElement("span");w.className="micw";
+  const b=document.createElement("button");b.type="button";b.className="micb";b.textContent="🎤";
+  b.title="Ditar por voz";b.setAttribute("aria-label","Ditar por voz");
+  b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();micOn(ta,b)};
+  ta.parentNode.insertBefore(w,ta);w.appendChild(ta);w.appendChild(b)}
+let micT=0;
+function micTudo(){if(!FALA)return;clearTimeout(micT);micT=setTimeout(()=>{
+  try{document.querySelectorAll("textarea:not([data-mic])").forEach(micPoe)}catch(e){}},200)}
+if(FALA){micTudo();try{new MutationObserver(micTudo).observe(document.body,{childList:true,subtree:true})}catch(e){}}
 function sbPinta(){const b=$("cfsb");if(!b)return;b.disabled=false;b.textContent=cadSb?"▶ Tirar o app do standby (liberar)":"⏸ Colocar o app em standby"}
 let sbArm=0;
 $("cfsb").onclick=async()=>{const b=$("cfsb");if(!fbDb){b.textContent="Sem nuvem agora: tente com internet";return}
