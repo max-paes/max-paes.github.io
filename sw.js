@@ -1,6 +1,6 @@
 // Max Pães · Vendedor — funciona sem internet.
 // A página abre na hora pelo cache e é atualizada em segundo plano.
-const CACHE = "mpv-v254";
+const CACHE = "mpv-v255";
 // as fontes ficam num cache à parte: não são baixadas de novo a cada versão
 const FONTES = "mpv-fontes";
 const BASE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./logo-app.webp"];
@@ -12,7 +12,7 @@ self.addEventListener("message", e => { if (e.data && e.data.tipo === "atualizar
 self.addEventListener("fetch", e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== "GET") return;
-  if (/versao\.txt/.test(u.pathname)) return;
+  if (/versao\.txt|standby\.json/.test(u.pathname)) return;
   if (u.searchParams.has("fresh") || u.searchParams.has("limpar")) return; // busca forçada da versão nova // checagem de versão: sempre da rede
   if (/firestore\.googleapis|identitytoolkit|securetoken|googleapis\.com\/(identity|v1)/.test(u.host + u.pathname)) return; // dados e login: sempre direto
   const pagina = r.mode === "navigate" || (u.origin === location.origin && /\/(index\.html)?$/.test(u.pathname));

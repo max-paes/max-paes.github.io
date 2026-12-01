@@ -641,7 +641,7 @@ body:has(#cam.on) #vcb,body:has(#cam.on) #ucb,body:has(#sg.on) #ucb{display:none
       <label style="display:block;font-size:12px;color:var(--mute);margin-top:6px">Sua senha de hoje<input id="cfms" type="password" autocomplete="current-password" style="width:100%"></label>
       <button id="cfmok" style="width:100%;margin-top:8px">Salvar o novo e-mail</button>
       <p class="msg" id="cfmm" style="margin:6px 0 0"></p>
-    </div><button id="cfout" class="sec" hidden style="width:100%;margin-top:8px">📵 Sair dos outros aparelhos</button><button id="cfdevv" class="sec" hidden style="width:100%;margin-top:8px">↩ Voltar a Developer</button><button id="cfcad" class="sec" hidden style="width:100%;margin-top:8px">🏪 Conferir cadastro das lojas</button><p class="msg" id="cfoutm" style="margin:6px 2px 0"></p></div>
+    </div><button id="cfout" class="sec" hidden style="width:100%;margin-top:8px">📵 Sair dos outros aparelhos</button><button id="cfdevv" class="sec" hidden style="width:100%;margin-top:8px">↩ Voltar a Developer</button><button id="cfcad" class="sec" hidden style="width:100%;margin-top:8px">🏪 Conferir cadastro das lojas</button><button id="cfsb" class="sec" hidden style="width:100%;margin-top:8px"></button><p class="msg" id="cfoutm" style="margin:6px 2px 0"></p></div>
   <div class="cfs" id="cfga" hidden><small>Acessos</small><div id="cfgah"></div></div>
   <div class="cfs" id="cfavs" hidden><small>Avisos</small><button id="cfav" class="sec" style="width:100%"></button><p class="msg" id="cfavm" style="margin:6px 2px 0"></p></div>
   <div class="cfs"><small>Tamanho do texto</small><div class="seg" id="cffs"><button data-f="0">Normal</button><button data-f="1">Grande</button><button data-f="2">Muito grande</button></div></div>
@@ -1529,6 +1529,34 @@ const FIREBASE_CONFIG={apiKey:"AIzaSyARohr-gd-yUzcTM4ZrVOp345dKI0_2x_s",authDoma
 const FBV="10.12.2",DONO_UID="CDcwBbB7M1aLDRmGM74p45UDnLz1";
 const nv={db:null,uid:null,pend:new Set(),del:new Set(),cfg:false,t:null,msg:"",tomb:new Set(),tombSujo:false,tk:0};
 const lsG=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+/* Standby: deixa o app fora do ar para todos, menos para o developer.
+   Liga pelo arquivo standby.json do site ou pela chave sb no cadastro da nuvem. */
+let cadSb=false;
+const SBADM=(()=>{try{const h=(location.hash||"").toLowerCase();
+  if(h==="#mp-adm"){localStorage.setItem("mpv:adm","1");return true}
+  if(h==="#mp-adm-off"){localStorage.removeItem("mpv:adm");return false}
+  return localStorage.getItem("mpv:adm")==="1"||localStorage.getItem("mpv:papelReal")==="developer"}catch(e){return false}})();
+let sbNoAr=false;
+function sbTela(msg){if(sbNoAr)return;sbNoAr=true;
+  try{document.title="Sistema indisponivel"}catch(e){}
+  const d=document.createElement("div");d.id="sbv";
+  d.style.cssText="position:fixed;inset:0;z-index:99999;background:#0b2545;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,-apple-system,Arial,sans-serif";
+  const c=document.createElement("div");c.style.cssText="max-width:430px";
+  const t=document.createElement("div");t.textContent="Sistema indisponível";t.style.cssText="font-size:22px;font-weight:700;margin-bottom:10px";
+  const q=document.createElement("div");q.textContent=msg||"O aplicativo está temporariamente fora do ar. Tente novamente mais tarde.";q.style.cssText="font-size:16px;line-height:1.5;opacity:.9";
+  const b=document.createElement("button");b.textContent="Tentar de novo";b.style.cssText="margin-top:22px;padding:12px 22px;border:0;border-radius:10px;font-size:16px;font-weight:700;background:#fff;color:#0b2545";
+  b.onclick=()=>location.reload();
+  c.appendChild(t);c.appendChild(q);c.appendChild(b);d.appendChild(c);
+  const poe=()=>{try{document.documentElement.appendChild(d);if(document.body)document.body.style.display="none"}catch(e){}};
+  poe();try{document.addEventListener("DOMContentLoaded",poe)}catch(e){}}
+function sbSet(chave,on,msg){try{localStorage.setItem(chave,on?"1":"0");if(msg)localStorage.setItem("mpv:sbm",msg)}catch(e){}
+  if(on&&!SBADM){sbTela(msg||lsG("mpv:sbm")||"");return}
+  /* liberou: se a tela de bloqueio ficou na frente, recarrega uma vez para o app voltar sozinho */
+  if(!on&&sbNoAr&&lsG("mpv:sb")!=="1"&&lsG("mpv:sb2")!=="1"){
+    try{if(!sessionStorage.getItem("mpv:sbrl")){sessionStorage.setItem("mpv:sbrl","1");location.reload()}}catch(e){}}}
+try{if(!SBADM&&(lsG("mpv:sb")==="1"||lsG("mpv:sb2")==="1"))sbTela(lsG("mpv:sbm")||"")}catch(e){}
+(async()=>{if(SBADM)return;try{const r=await fetch("standby.json?t="+Date.now(),{cache:"no-store"});
+  if(!r.ok)return;const j=await r.json();sbSet("mpv:sb",!!(j&&j.on===true),(j&&j.msg)||"")}catch(e){}})();
 // ===== Espelho: o developer entra na conta de um usuário real, ao vivo (só ver, ou gravando com a chave) =====
 let ESP=null;
 const espErr=()=>Promise.reject(Object.assign(new Error("Modo só ver: nada é gravado"),{code:"espelho"}));
@@ -1740,7 +1768,7 @@ function precoDoc(item){const pl=precosDaLoja(lojaAtual());const v=pl&&pl[item]>
 function clNuvemIni(){if(clIni||!fbDb)return;clIni=true;
   try{fbDb.collection("obsent").doc("_cadastro").onSnapshot(sn=>{const d=sn.exists?(sn.data()||{}):{},n={};
     Object.keys(d).forEach(k=>{if(/^l\d+$/.test(k)){try{n[k.slice(1)]=JSON.parse(d[k])}catch(_){}}});
-    cadNv=n;cadSync();lsS("mpv:cadnv",JSON.stringify(n));try{if($("clv").classList.contains("on")&&!clSel)clItens($("clq").value)}catch(_){}},()=>{clIni=false})}catch(_){clIni=false}}
+    cadNv=n;cadSync();lsS("mpv:cadnv",JSON.stringify(n));cadSb=d.sb===true;try{sbSet("mpv:sb2",cadSb,d.sbm||"")}catch(_){}try{sbPinta()}catch(_){}try{if($("clv").classList.contains("on")&&!clSel)clItens($("clq").value)}catch(_){}},()=>{clIni=false})}catch(_){clIni=false}}
 function garanteClientes(){let n=0;CLI_NOVOS.forEach(([nm,en])=>{const k=chave2(canon(nm)),ex=clientes.find(c=>chave2(canon(c.nome))===k);
   if(!ex){clientes.push({nome:nm,endereco:en,comprador:""});n++}else if(!ex.endereco){ex.endereco=en;n++}});
   if(n){salvaCli();try{listaCli()}catch(e){}}return n}
@@ -4112,7 +4140,7 @@ $("mdj").onclick=async()=>{const D=mdDados();if(!D.length){$("mdm").textContent=
     $("md").classList.remove("on");abrirPrev("Relatório de entregas pronto. Toque em Salvar JPG ou Salvar PDF.")}
   catch(e){$("mdm").textContent="Não consegui gerar o relatório."}
   b.textContent="Gerar relatório (JPG)"};
-const VER="254";
+const VER="255";
 let swReg=null,pediuAtt=false,recarregando=false;
 function mostraAtt(w){const e=$("attb");if(!e||e.dataset.on==="1")return;e.dataset.on="1";pintaBarras();
   $("attok").onclick=()=>{$("attok").textContent="Atualizando…";pediuAtt=true;
@@ -4131,7 +4159,16 @@ if("serviceWorker" in navigator&&(location.protocol==="https:"||/^(localhost|127
 }
 async function swNovo(w){let v="";try{const r=await fetch("versao.txt?t="+Date.now(),{cache:"no-store"});if(r.ok)v=(await r.text()).trim()}catch(e){}
   if(v&&v===VER){try{w.postMessage({tipo:"atualizar"})}catch(e){}return}mostraAtt(w)}
-function cfgAbrir(){try{$("cfcad").hidden=!(ehDev()&&!ESP&&!(perfil&&(perfil.papel==="admin"||perfil.ucBase)));$("cfdevv").hidden=!(ehDev()&&!!perfil&&(perfil.papel==="admin"||!!perfil.ucBase||(typeof ESP!=="undefined"&&!!ESP)));
+function sbPinta(){const b=$("cfsb");if(!b)return;b.disabled=false;b.textContent=cadSb?"▶ Tirar o app do standby (liberar)":"⏸ Colocar o app em standby"}
+let sbArm=0;
+$("cfsb").onclick=async()=>{const b=$("cfsb");if(!fbDb){b.textContent="Sem nuvem agora: tente com internet";return}
+  const ligar=!cadSb,t=Date.now();
+  if(t-sbArm>8000){sbArm=t;b.textContent=ligar?"Tocar de novo para confirmar o standby":"Tocar de novo para liberar o app";setTimeout(()=>{if(Date.now()-sbArm>=8000)sbPinta()},8300);return}
+  sbArm=0;b.disabled=true;b.textContent="Aplicando…";
+  try{await fbDb.collection("obsent").doc("_cadastro").set({sb:ligar,sbm:"O aplicativo está temporariamente fora do ar."},{merge:true});cadSb=ligar}
+  catch(e){b.disabled=false;b.textContent="Não deu certo ("+(e.code||e.message)+")";return}
+  sbPinta();$("cfoutm").textContent=ligar?"App em standby: quem abrir vê a tela de indisponível.":"App liberado."};
+function cfgAbrir(){try{$("cfsb").hidden=!ehDev();sbPinta()}catch(_){}try{$("cfcad").hidden=!(ehDev()&&!ESP&&!(perfil&&(perfil.papel==="admin"||perfil.ucBase)));$("cfdevv").hidden=!(ehDev()&&!!perfil&&(perfil.papel==="admin"||!!perfil.ucBase||(typeof ESP!=="undefined"&&!!ESP)));
   const avOn=!!perfil&&(perfil.papel==="admin"||!!perfil.ucBase);$("cfavs").hidden=!avOn;if(avOn){$("cfav").textContent=avisosOn()?"🔔 Avisos: ligados (toque para desligar)":"🔕 Avisos: desligados (toque para ligar)";$("cfavm").textContent=""}}catch(_){}try{$("cfout").hidden=!(perfil&&perfil.papelReal==="developer"&&!(typeof ESP!=="undefined"&&ESP)&&fbAuth&&fbAuth.currentUser);$("cfoutm").textContent=""}catch(_){}try{const dv=(ehDev()&&!!perfil&&(perfil.papelReal||perfil.papel)==="developer"&&!(typeof ESP!=="undefined"&&ESP)&&fbAuth&&fbAuth.currentUser&&fbAuth.currentUser.uid===DONO_UID)||podeGerir();$("cfga").hidden=!dv;
   if(dv){const g=$("sgv");if(g&&g.parentElement!==$("cfgah"))$("cfgah").appendChild(g);g.hidden=false;if(fbDb&&!sup.uv)supLiga();supGerencia()}}catch(e){diag(e,"cfgAcessos")}$("cfq").textContent=perfil&&perfil.nome?rotP(perfil.papel)+": "+U(perfil.nome):"Sem conta conectada";$("cfsen").hidden=!(fbAuth&&perfil);$("cfsair").hidden=!fbAuth;
   $("cfv").textContent="Versão 1.0 · em desenvolvimento";$("cfdev").hidden=!(ehDev()&&!(typeof ESP!=="undefined"&&ESP));$("cfdc").innerHTML="";$("cfrm").textContent="";$("cfam").textContent="";aplicaTema();$("cfgv").classList.add("on")}
