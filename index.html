@@ -494,10 +494,10 @@ body:has(#cam.on) #vcb,body:has(#cam.on) #ucb,body:has(#sg.on) #ucb{display:none
 <body>
 <header><div class="hl"><h1><img id="hlogo" alt="Max Pães"></h1><div class="hi"><p id="vnd" class="vnd"></p><p id="count">Pedido · 0 itens</p></div><button class="cfgb hcfg" aria-label="Configurações" title="Configurações">⚙</button></div><div class="hb"><button id="ucm" hidden>Usar como</button><button id="sbtn" hidden>Painel</button><button id="vdex" hidden>📦 Expedição</button><button id="abtn">Agenda</button><button id="hbtn">Histórico</button></div></header>
 <div class="tabs" role="tablist">
+  <button role="tab" id="t-visita" aria-selected="false">Visita</button>
   <button role="tab" id="t-pedido" aria-selected="true">Pedido</button>
   <button role="tab" id="t-troca" aria-selected="false">Troca</button>
   <button role="tab" id="t-gondola" aria-selected="false">Gôndola</button>
-  <button role="tab" id="t-visita" aria-selected="false">Visita</button>
   <button role="tab" id="t-entrega" aria-selected="false">Entrega</button>
 </div>
 <main>
@@ -772,7 +772,7 @@ const fonteOk=()=>Promise.race([Promise.resolve().then(()=>document.fonts.load("
 const state={pedido:{},troca:{},gondola:{}},assin={pedido:"",troca:""};
 const obs={pedido:"",troca:""};const U0s=v=>typeof v==="string"?v.slice(0,400):"";const obsDe=o=>({pedido:U0s((o||{}).pedido),troca:U0s((o||{}).troca)});
 const sigOk=m=>!!assin[m];
-let mode="pedido",curId=null,hist=[];
+let mode="pedido",visAbriu=false,curId=null,hist=[];
 const HKEY="maxpaes:hist:v1",CKEY="maxpaes:clientes:v1";
 let clientes=[];
 const norm=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim().toLowerCase();
@@ -1727,6 +1727,8 @@ aplicaTema();
 function aplicaAcesso(){const dono=false;/* gôndola retirada de todos os usuários */$("t-gondola").style.display="none";
   const sp=!!(perfil&&/^(supervisor|developer|admin)$/.test(perfil.papel||""));$("rsb").style.display=sp?"":"none";
   const vz=!!(perfil&&(perfil.papel==="promotor"||perfil.papel==="developer"));$("vbar").style.display=vz?"":"none";$("t-visita").style.display=vz?"":"none";
+  /* promotor e developer comecam na aba Visita quando abrem o app */
+  if(vz&&!visAbriu){visAbriu=true;if(mode==="pedido"){mode="visita";try{render()}catch(_){}}}
   if((mode==="gondola"&&!dono)||(mode==="visita"&&!vz&&perfil)){mode="pedido";render()}}
 const NAO_VENDE=/^(motorista|producao|expedicao|faturamento|admin)$/,vende=v=>!NAO_VENDE.test((v||{}).papel||"")||(v||{}).vendeu===true;
 /* Vendedor oculto: aparece só para o diretor e o developer no painel. O pedido dele segue o fluxo normal (expedição, faturamento, motorista). */
@@ -4330,7 +4332,7 @@ $("mdj").onclick=async()=>{const D=mdDados();if(!D.length){$("mdm").textContent=
     $("md").classList.remove("on");abrirPrev("Relatório de entregas pronto. Toque em Salvar JPG ou Salvar PDF.")}
   catch(e){$("mdm").textContent="Não consegui gerar o relatório."}
   b.textContent="Gerar relatório (JPG)"};
-const VER="263";
+const VER="264";
 let swReg=null,pediuAtt=false,recarregando=false;
 function mostraAtt(w){const e=$("attb");if(!e||e.dataset.on==="1")return;e.dataset.on="1";pintaBarras();
   $("attok").onclick=()=>{$("attok").textContent="Atualizando…";pediuAtt=true;
