@@ -3880,7 +3880,7 @@ function motRender(){const T=$("mot");if(!T.classList.contains("on"))return;
   if(!reg.ini){const SP=Object.entries(mot.ent||{}).map(([id,d])=>({id,...d})).filter(d=>d.ref&&(d.ped||0)>0&&d.sep&&d.fatd&&!d.fin&&!naRota.has(d.ref)).sort((a,b)=>(a.d||"").localeCompare(b.d||"")||(a.c||"").localeCompare(b.c||"","pt-BR"));
    const cs=card();
    {const g=document.createElement("div");g.className="mb";const bl=document.createElement("button");bl.className="big";
-    bl.textContent="📥 Entregas liberadas para puxar · "+SP.length;bl.onclick=()=>{mot.lib=!mot.lib;motRender()};
+    bl.textContent="📥 Pedidos liberados para entrega · "+SP.length;bl.onclick=()=>{mot.lib=!mot.lib;motRender()};
     g.appendChild(bl);cs.appendChild(g)}
    if(mot.lib){const sp=document.createElement("span");sp.className="ms";
      sp.textContent=SP.length?"Só entra aqui o pedido já separado pela expedição e faturado. Toque em + Puxar para colocar na sua rota.":"Nenhum pedido liberado agora. Aparece aqui quando a expedição separar e o faturamento liberar.";
@@ -3895,7 +3895,7 @@ function motRender(){const T=$("mot");if(!T.classList.contains("on"))return;
        r.append(t,bo,bb);cs.appendChild(r)});
      const bf=document.createElement("div");bf.className="mb";const bx=document.createElement("button");bx.className="sec";
      bx.textContent="Fechar lista";bx.onclick=()=>{mot.lib=false;motRender()};bf.appendChild(bx);cs.appendChild(bf)}
-   C.appendChild(cs)}
+   C.insertBefore(cs,C.firstChild)}
   // chegada na empresa = último check-out + observações do dia
   const c9=card(reg.fim?"ok":"");c9.innerHTML="<h3>Chegada na empresa</h3><span class='ms'>"+(reg.ini&&reg.fim?"Rota de "+fmtMin(minEnt(reg.ini,reg.fim)):"Último check-out: toque ao chegar na fábrica")+"</span>";
   const g9=document.createElement("div");g9.className="mb";g9.appendChild(motBtn("🏁 Cheguei na empresa (fim da rota)",reg.fim,()=>motGrava({fim:Date.now()}),()=>motGrava({fim:0}),"big"));c9.appendChild(g9);
@@ -4330,7 +4330,7 @@ $("mdj").onclick=async()=>{const D=mdDados();if(!D.length){$("mdm").textContent=
     $("md").classList.remove("on");abrirPrev("Relatório de entregas pronto. Toque em Salvar JPG ou Salvar PDF.")}
   catch(e){$("mdm").textContent="Não consegui gerar o relatório."}
   b.textContent="Gerar relatório (JPG)"};
-const VER="262";
+const VER="263";
 let swReg=null,pediuAtt=false,recarregando=false;
 function mostraAtt(w){const e=$("attb");if(!e||e.dataset.on==="1")return;e.dataset.on="1";pintaBarras();
   $("attok").onclick=()=>{$("attok").textContent="Atualizando…";pediuAtt=true;
