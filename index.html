@@ -2974,7 +2974,8 @@ function pintaFat(){const b=$("fat");if(!b)return;$("edbar").hidden=!curId;const
 /* Usuários que só enviam checklist, geram documento ou finalizam visita depois de "Fechar pedido" ou "Sem pedido" com motivo */
 const EXIGE_FECHAR=["MARIANE"];
 /* só o desenvolvedor e o supervisor digitam nome livre; os demais escolhem a loja na busca */
-const soBusca=()=>!!perfil&&!(ehDev()||perfil.papel==="supervisor");
+const /* o campo da loja só aceita loja escolhida na lista, para todos os perfis; loja nova entra pelo cadastro */
+soBusca=()=>!!perfil;
 const nomeConhecido=n=>{const t=String(n||"").trim();return !t||!!cadDe(t)||!!cliDe(t)};
 const exigeFechar=()=>!!(perfil&&!ESP&&EXIGE_FECHAR.some(n=>norm(perfil.nome||"").startsWith(norm(n))));
 const pedFechado=()=>!!(curId&&(entRota||entFin||!/^(rascunho|alterando)$/.test(stPed||"rascunho")));
@@ -4344,7 +4345,7 @@ $("mdj").onclick=async()=>{const D=mdDados();if(!D.length){$("mdm").textContent=
     $("md").classList.remove("on");abrirPrev("Relatório de entregas pronto. Toque em Salvar JPG ou Salvar PDF.")}
   catch(e){$("mdm").textContent="Não consegui gerar o relatório."}
   b.textContent="Gerar relatório (JPG)"};
-const VER="268";
+const VER="269";
 let swReg=null,pediuAtt=false,recarregando=false;
 function mostraAtt(w){const e=$("attb");if(!e||e.dataset.on==="1")return;e.dataset.on="1";pintaBarras();
   $("attok").onclick=()=>{$("attok").textContent="Atualizando…";pediuAtt=true;
