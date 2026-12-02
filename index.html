@@ -1727,9 +1727,16 @@ aplicaTema();
 function aplicaAcesso(){const dono=false;/* gôndola retirada de todos os usuários */$("t-gondola").style.display="none";
   const sp=!!(perfil&&/^(supervisor|developer|admin)$/.test(perfil.papel||""));$("rsb").style.display=sp?"":"none";
   const vz=!!(perfil&&(perfil.papel==="promotor"||perfil.papel==="developer"));$("vbar").style.display=vz?"":"none";$("t-visita").style.display=vz?"":"none";
+  /* promotor e developer: sem aba Entrega, e os blocos de visita ficam dentro da aba Visita */
+  $("t-entrega").style.display=vz?"none":"";
+  arrumaVis(vz);
   /* promotor e developer comecam na aba Visita quando abrem o app */
   if(vz&&!visAbriu){visAbriu=true;if(mode==="pedido"){mode="visita";try{render()}catch(_){}}}
-  if((mode==="gondola"&&!dono)||(mode==="visita"&&!vz&&perfil)){mode="pedido";render()}}
+  if((mode==="gondola"&&!dono)||(mode==="visita"&&!vz&&perfil)||(mode==="entrega"&&vz)){mode=vz?"visita":"pedido";render()}}
+/* Iniciar visita e "Visitou e não houve pedido?" vão para o alto da aba Visita (promotor e developer) */
+function arrumaVis(vz){try{const vb=$("vbar"),sb=$("spbar");if(!vb||!sb)return;
+  if(vz){const v=$("vis");if(v.firstChild!==vb){v.insertBefore(sb,v.firstChild);v.insertBefore(vb,sb)}}
+  else{const r=$("rep");if(vb.nextElementSibling!==r){r.parentNode.insertBefore(sb,r);r.parentNode.insertBefore(vb,r)}}}catch(e){}}
 const NAO_VENDE=/^(motorista|producao|expedicao|faturamento|admin)$/,vende=v=>!NAO_VENDE.test((v||{}).papel||"")||(v||{}).vendeu===true;
 /* Vendedor oculto: aparece só para o diretor e o developer no painel. O pedido dele segue o fluxo normal (expedição, faturamento, motorista). */
 const veVend=uid=>{try{if(ehAdm())return true;return ((sup.vend||{})[uid]||{}).oculto!==true}catch(e){return true}};
@@ -4332,7 +4339,7 @@ $("mdj").onclick=async()=>{const D=mdDados();if(!D.length){$("mdm").textContent=
     $("md").classList.remove("on");abrirPrev("Relatório de entregas pronto. Toque em Salvar JPG ou Salvar PDF.")}
   catch(e){$("mdm").textContent="Não consegui gerar o relatório."}
   b.textContent="Gerar relatório (JPG)"};
-const VER="264";
+const VER="265";
 let swReg=null,pediuAtt=false,recarregando=false;
 function mostraAtt(w){const e=$("attb");if(!e||e.dataset.on==="1")return;e.dataset.on="1";pintaBarras();
   $("attok").onclick=()=>{$("attok").textContent="Atualizando…";pediuAtt=true;
