@@ -1012,6 +1012,13 @@ const isoAntes=n=>{const t=new Date();t.setDate(t.getDate()-n);return isoD(t)};
 const isoD=t=>t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");
 function dataDoDia(d){const t=new Date();t.setHours(12,0,0,0);const w=t.getDay();const seg=new Date(t);seg.setDate(t.getDate()+(w===0?1:1-w));const r=new Date(seg);r.setDate(seg.getDate()+d-1);return isoD(r)}
 function diaHoje(){const w=new Date().getDay();return w===0?1:w}
+/* Expedição + vendedor só fecha pedido em loja que já está no cadastro */
+function lojaNoCadastro(n){try{
+  if(!expDupla())return true;
+  const k=norm(n||"");if(!k)return false;
+  if(!Array.isArray(CAD)||!CAD.length)return true;
+  return CAD.some(r=>{const al=Array.isArray(r[6])?r[6]:[];
+    return [r[0],r[1],...al].some(x=>norm(x||"")===k)})}catch(e){return true}}
 function nomeCad(n){
   const k=norm(n),ex=clientes.find(c=>norm(c.nome)===k);if(ex)return ex.nome;
   const cs=clientes.filter(c=>norm(c.nome).includes(k));return cs.length===1?cs[0].nome:n;
@@ -2988,6 +2995,7 @@ $("fat").onclick=()=>{
   if(curId&&stPed!=="rascunho"&&stPed!=="alterando"){fatAviso("Já está fechado");return}
   if(!$("cliente").value.trim()){fatAviso("Escolha a loja");try{$("cliente").focus()}catch(e){}return}
   if(!(soma(state.pedido)>0||soma(state.troca)>0)){fatAviso("Lance os itens");return}
+  if(!lojaNoCadastro($("cliente").value)){fatAviso("Só dá para fechar pedido em loja já cadastrada. Escolha pela busca.");try{$("cliente").focus()}catch(e){}return}
   try{if(perfil&&perfil.papelReal==="admin"&&!perfil.vendeu&&fbDb&&fbAuth&&fbAuth.currentUser){perfil.vendeu=true;fbDb.collection("vendedores").doc(fbAuth.currentUser.uid).set({vendeu:true},{merge:true}).catch(()=>{})}}catch(_){}
   if(!curId)salvar();
   if(!curId){fatAviso("Lance os itens");return}
@@ -4344,7 +4352,7 @@ $("mdj").onclick=async()=>{const D=mdDados();if(!D.length){$("mdm").textContent=
     $("md").classList.remove("on");abrirPrev("Relatório de entregas pronto. Toque em Salvar JPG ou Salvar PDF.")}
   catch(e){$("mdm").textContent="Não consegui gerar o relatório."}
   b.textContent="Gerar relatório (JPG)"};
-const VER="266";
+const VER="267";
 let swReg=null,pediuAtt=false,recarregando=false;
 function mostraAtt(w){const e=$("attb");if(!e||e.dataset.on==="1")return;e.dataset.on="1";pintaBarras();
   $("attok").onclick=()=>{$("attok").textContent="Atualizando…";pediuAtt=true;
