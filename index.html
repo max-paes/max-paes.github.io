@@ -631,7 +631,7 @@ body:has(#cam.on) #vcb,body:has(#cam.on) #ucb,body:has(#sg.on) #ucb{display:none
 <div class="ov" id="sdt"><div class="box">
   <div class="hhead"><b id="sdtt">Detalhe</b><button id="sdx">Fechar</button></div>
   <div id="sdc"></div>
-  <div class="acts" style="margin-top:10px"><button id="sdp">JPG do pedido</button><button id="sdtr">JPG da troca</button><button id="sddu">Pedido + Troca · folha A4</button><button id="sdcp">Copiar resumo</button><button id="sdoc">Ocorrência</button><button id="sdpr" class="sec" hidden>Preços no documento: Não</button><button id="sdlj" class="sec" hidden>Trocar a loja</button><button id="sdel" class="sec" hidden>Excluir pedido</button></div>
+  <div class="acts" style="margin-top:10px"><button id="sdp">JPG do pedido</button><button id="sdtr">JPG da troca</button><button id="sddu">Pedido + Troca · folha A4</button><button id="sdcp">Copiar resumo</button><button id="sdoc" hidden>Ocorrência</button><button id="sdpr" class="sec" hidden>Preços no documento: Não</button><button id="sdlj" class="sec" hidden>Trocar a loja</button><button id="sdel" class="sec" hidden>Excluir pedido</button></div>
   <p class="msg" id="sdm" style="margin:6px 2px 0"></p>
 </div></div>
 <div class="ov" id="mot" role="dialog" aria-modal="true" aria-labelledby="mott"><div class="sw">
@@ -1734,7 +1734,7 @@ const veVend=uid=>{try{if(ehAdm())return true;return ((sup.vend||{})[uid]||{}).o
 /* Expedição que também vende: abre na tela de expedição e troca para vendedor quando quiser */
 const expDupla=()=>{try{return !!perfil&&perfil.vendeu===true&&((perfil.papelReal||perfil.papel)==="expedicao")}catch(e){return false}};
 const rotPDev=p=>p==="developer"?"Developer":rotP(p);
-const abaPro=()=>!!perfil&&/^(promotor|developer)$/.test(perfil.papel||"");const rotAbaEnt=()=>abaPro()?"Ocorrência":"Entrega";
+const abaPro=()=>!!perfil&&/^(promotor|developer)$/.test(perfil.papel||"");const rotAbaEnt=()=>"Entrega";
 const rotP=p=>p==="faturamento"?"Faturamento":p==="admin"?"Diretor":p==="producao"?"Produção":p==="expedicao"?"Expedição":p==="developer"?"Promotor":p==="supervisor"?"Supervisor":p==="promotor"?"Promotor":p==="motorista"?"Motorista":"Vendedor";
 
 // ===== Cadastro e pedido entregues pela empresa: entram uma única vez na conta indicada =====
@@ -3764,7 +3764,7 @@ function mexRender(){if(!$("mex").classList.contains("on"))return;const L=Object
   h+=L.map(x=>{const P2=(x.it||{}).p||{},T2=(x.it||{}).t||{};return "<div class='dc' style='margin-top:10px'><b>"+esc(x.c||"(sem loja)")+" · "+(x.ped||0)+" un."+(x.tro?" · troca "+x.tro:"")+"</b><span class='hst "+(x.fin?"fechado":x.sep?"fechado":"sempedido")+"'>"+(x.fin?"✅ Entregue":x.rota?"🚚 Em rota":x.sep?"✓ Separado"+(x.sepEm?" "+esc(hhDe(x.sepEm)):""):"⏳ Aguardando separação")+"</span>"+
     (x.en?"<small style='display:block;color:var(--mute);margin-top:4px'>"+esc(x.en)+"</small>":"")+
     "<table class='tx' style='margin-top:6px'><tr><th>Item</th><th class='n'>Pedido</th><th class='n'>Troca</th></tr>"+[...new Set(Object.keys(P2).concat(Object.keys(T2)))].map(n=>"<tr><td>"+esc(n)+"</td><td class='n'>"+(P2[n]||"")+"</td><td class='n'>"+(T2[n]||"")+"</td></tr>").join("")+"</table>"+
-    "<div class='acts' style='margin-top:8px'><button data-mx='pedido' data-k='"+esc(x.k)+"'>📄 Ver pedido</button>"+(x.tro?"<button data-mx='troca' data-k='"+esc(x.k)+"'>📄 Ver troca</button>":"")+"<button data-mx='oc' data-k='"+esc(x.k)+"' class='sec"+(ocLista(x).some(o=>!o.sis)?" ocb":"")+"'>📝 Ocorrência"+((n=>n?" ("+n+")":"")(ocLista(x).filter(o=>!o.sis).length))+"</button></div></div>"}).join("");
+    "<div class='acts' style='margin-top:8px'><button data-mx='pedido' data-k='"+esc(x.k)+"'>📄 Ver pedido</button>"+(x.tro?"<button data-mx='troca' data-k='"+esc(x.k)+"'>📄 Ver troca</button>":"")+"</div></div>"}).join("");
   $("mexc").innerHTML=h}
 $("mexc").addEventListener("click",e=>{const b=e.target.closest("button[data-mx]");if(!b)return;const x=MX.docs[b.dataset.k];if(!x)return;
   if(b.dataset.mx==="oc"){ocAbrir(b.dataset.k,{c:x.c||"",d:x.d||MX.dia},x.c||"");return}
@@ -3818,7 +3818,7 @@ function motRender(){const T=$("mot");if(!T.classList.contains("on"))return;
       if(od.fin){bfz.className="on";bfz.textContent="✅ Entrega finalizada"+(od.finEm?" "+new Date(od.finEm).toTimeString().slice(0,5):"");bfz.onclick=()=>{bfz.textContent="Só a supervisão reabre";setTimeout(motRender,2000)}}
       else{bfz.className="big";bfz.textContent="✅ Finalizar entrega";bfz.onclick=async()=>{if(bfz.dataset.c!=="1"){bfz.dataset.c="1";bfz.textContent="Finalizar? Toque de novo";setTimeout(()=>{if(bfz.dataset.c==="1")motRender()},3000);return}
         bfz.disabled=true;try{await ocFin(k,meta,true)}catch(e){$("motm").textContent="Não foi possível finalizar ("+(e.code||e.message)+")."}}}
-      ge.append(bo,bfz);c._ge=ge}
+      ge.append(bfz);c._ge=ge}
     const g=document.createElement("div");g.className="mb";
     g.append(motBtn("Chegada na loja",r.c,()=>motP(s.id,{c:Date.now()}),()=>motP(s.id,{c:0})),
              motBtn("Passagem da nota",r.n,()=>motP(s.id,{n:Date.now()}),()=>motP(s.id,{n:0})),
@@ -3930,7 +3930,7 @@ function ocPainel(B,k,meta){B.innerHTML="";const st=document.createElement("div"
   const ta=document.createElement("textarea");ta.rows=3;ta.placeholder="Escreva a ocorrência: loja fechada, faltou caixa, avaria, recado para a entrega…";
   const acts=document.createElement("div");acts.className="acts";const ba=document.createElement("button");ba.textContent="Acrescentar";
   const bg=document.createElement("button");bg.textContent="Gerar ocorrência";const bf=document.createElement("button");bf.hidden=true;
-  const m=document.createElement("p");m.className="msg";m.style.margin="6px 0 0";const bc=document.createElement("button");bc.textContent="Cancelar edição";bc.hidden=true;acts.append(ba,bc,bg,bf);B.append(st,L,ta,acts,m);let cur={},edId=null;
+  const m=document.createElement("p");m.className="msg";m.style.margin="6px 0 0";const bc=document.createElement("button");bc.textContent="Cancelar edição";bc.hidden=true;acts.append(bf);ta.hidden=true;B.append(st,L,acts,m);let cur={},edId=null;
   const fimEd=()=>{edId=null;ta.value="";ba.textContent="Acrescentar";bc.hidden=true;m.textContent=""};bc.onclick=fimEd;
   L.onclick=e=>{const b=e.target.closest("button[data-ed]");if(!b)return;const x=ocLista(cur).find(o=>o.id===b.dataset.ed);if(!x||!ocMeu(x))return;edId=x.id;ta.value=x.t;ba.textContent="Salvar edição";bc.hidden=false;m.textContent="Editando sua ocorrência das "+hmTs(x.ts)+".";ta.focus()};
   const pinta=d=>{cur=d||{};const fin=!!cur.fin;
@@ -3970,9 +3970,9 @@ function entVigia(){const k=entKey();if(k===entKCur)return;if(entUnCur){entUnCur
   ocMarca($("t-entrega"),rotAbaEnt(),null);
   if(k)entUnCur=ocOuve(k,d=>{ocMarca($("t-entrega"),rotAbaEnt(),d);const f=!!(d&&d.fin),r=!!(d&&d.rota&&!d.fin);if(f!==entFin||r!==entRota){entFin=f;entRota=r;pintaFat();if(mode==="entrega")contar()}})}
 function renderEnt(){const B=$("ent"),k=entKey();if(entUn&&entK!==k){entUn();entUn=null;entK=null}
-  const PRO=abaPro(),TIT=PRO?"📝 Ocorrências da visita e do pedido":"🚚 Entrega e ocorrência";
+  const PRO=abaPro(),TIT="🚚 Entrega";
   if(!k){B.innerHTML="<div class='card'><b>"+TIT+"</b><p class='msg' style='margin:6px 0 0'>"+(visUid()?(PRO?"Informe a loja e toque em Iniciar visita (aba Visita) ou lance o pedido para registrar ocorrências.":"Lance o pedido (cliente e itens) para abrir a ocorrência desta entrega."):"Entre na sua conta e conecte à internet para usar a ocorrência.")+"</p></div>";return}
-  if(entUn)return;entK=k;B.innerHTML="<div class='card'><b>"+TIT+"</b><p class='msg' style='margin:4px 0 8px'>"+(PRO?"Registre aqui qualquer ocorrência desta visita ou pedido: loja fechada, falta de produto, avaria, recado para a entrega… Fica assinada com seu nome e horário, e supervisão, expedição e motorista veem na hora.":"Vendedor, promotor, expedição, motorista e supervisão podem acrescentar informações. Cada uma fica assinada com nome e horário.")+"</p><div id='entp'></div></div>";
+  if(entUn)return;entK=k;B.innerHTML="<div class='card'><b>"+TIT+"</b><p class='msg' style='margin:4px 0 8px'>"+"Acompanhe aqui a separação, o faturamento, a saída para entrega e a baixa da entrega."+"</p><div id='entp'></div></div>";
   entUn=ocPainel($("entp"),k,{c:U($("cliente").value.trim()),d:$("data").value})}
 // ===== Registro da produção (produzido e entregue ao estoque) =====
 function prVal(n,c){const it=((fab.pr||{}).itens||{})[n]||{};return typeof it[c]==="number"?it[c]:null}
@@ -4108,7 +4108,7 @@ function fabRender(){if(!perfil)return;if(fab.modo==="producao"&&prEditando()){f
       (fat?"":"<button data-b='sep' class='"+(ok?"on":"")+"'>"+(ok?"✓ Separado"+(s.em?" "+new Date(s.em).toTimeString().slice(0,5):""):"Marcar separado")+"</button>")+
       (fat&&sepDe(e)&&sepDe(e).on&&!fin(e)?"<button data-b='fat' class='"+(fatOk(e)?"on":"")+"'>"+(fatOk(e)?"✓ Faturado"+(fatEm(e)?" "+hhDe(fatEm(e)):""):"Marcar faturado")+"</button>":"")+
       (exp?"<button data-b='pd' class='"+(pendOk(e)?"on":"")+"'>"+(pendOk(e)?"✓ Pendente":"Marcar pendente")+"</button>"
-         :"<button data-b='oc'>Ocorrência</button><button data-b='ab'>Abrir pedido</button>")+"</div>";
+         :"<button data-b='ab'>Abrir pedido</button>")+"</div>";
     const bo=d.querySelector('[data-b="ab"]'),boc=d.querySelector('[data-b="oc"]'),bs=d.querySelector('[data-b="sep"]')||document.createElement("button"),bf=d.querySelector('[data-b="fat"]');
     if(bf)bf.onclick=async()=>{const jaf=fatOk(e);
       if(jaf&&bf.dataset.c!=="1"){bf.dataset.c="1";bf.textContent="Desmarcar?";setTimeout(()=>{bf.dataset.c="";fabRender()},3000);return}
@@ -4330,7 +4330,7 @@ $("mdj").onclick=async()=>{const D=mdDados();if(!D.length){$("mdm").textContent=
     $("md").classList.remove("on");abrirPrev("Relatório de entregas pronto. Toque em Salvar JPG ou Salvar PDF.")}
   catch(e){$("mdm").textContent="Não consegui gerar o relatório."}
   b.textContent="Gerar relatório (JPG)"};
-const VER="261";
+const VER="262";
 let swReg=null,pediuAtt=false,recarregando=false;
 function mostraAtt(w){const e=$("attb");if(!e||e.dataset.on==="1")return;e.dataset.on="1";pintaBarras();
   $("attok").onclick=()=>{$("attok").textContent="Atualizando…";pediuAtt=true;
