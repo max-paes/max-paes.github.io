@@ -2970,6 +2970,7 @@ function pintaFat(){const b=$("fat");if(!b)return;$("edbar").hidden=!curId;const
   if(entFin&&ok){b.className="on";b.textContent="✅ Entregue";return}
   if(entRota&&ok){b.className="sep";b.textContent="🚚 Em rota";return}
   if(fe){b.className="fec";b.textContent=stPed==="alterado"?"✓ Fechado · alterado":"✓ Pedido fechado";return}
+  if(semPedMarcado()){b.className="";b.disabled=true;b.textContent="Sem pedido · marcado";return}
   b.className="";b.textContent="Fechar pedido"}
 /* Usuários que só enviam checklist, geram documento ou finalizam visita depois de "Fechar pedido" ou "Sem pedido" com motivo */
 const EXIGE_FECHAR=["MARIANE"];
@@ -2988,7 +2989,8 @@ $("fat").onclick=()=>{
   if(entRota){fatAviso("Já saiu para entrega");return}
   if(curId&&stPed!=="rascunho"&&stPed!=="alterando"){fatAviso("Já está fechado");return}
   if(!$("cliente").value.trim()){fatAviso("Escolha a loja");try{$("cliente").focus()}catch(e){}return}
-  if(!(soma(state.pedido)>0||soma(state.troca)>0)){fatAviso("Lance os itens");return}
+  if(semPedMarcado()){fatAviso("Visita marcada como sem pedido. Toque em Desfazer para lançar um pedido.");return}
+  if(!(soma(state.pedido)>0)){fatAviso("Lance os itens do pedido");return}
   try{if(perfil&&perfil.papelReal==="admin"&&!perfil.vendeu&&fbDb&&fbAuth&&fbAuth.currentUser){perfil.vendeu=true;fbDb.collection("vendedores").doc(fbAuth.currentUser.uid).set({vendeu:true},{merge:true}).catch(()=>{})}}catch(_){}
   if(!curId)salvar();
   if(!curId){fatAviso("Lance os itens");return}
@@ -4345,7 +4347,7 @@ $("mdj").onclick=async()=>{const D=mdDados();if(!D.length){$("mdm").textContent=
     $("md").classList.remove("on");abrirPrev("Relatório de entregas pronto. Toque em Salvar JPG ou Salvar PDF.")}
   catch(e){$("mdm").textContent="Não consegui gerar o relatório."}
   b.textContent="Gerar relatório (JPG)"};
-const VER="269";
+const VER="270";
 let swReg=null,pediuAtt=false,recarregando=false;
 function mostraAtt(w){const e=$("attb");if(!e||e.dataset.on==="1")return;e.dataset.on="1";pintaBarras();
   $("attok").onclick=()=>{$("attok").textContent="Atualizando…";pediuAtt=true;
