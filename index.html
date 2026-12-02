@@ -3706,6 +3706,29 @@ function motZapTxt(s,r){const sal0=telasAntes(s.cliente,s.id),fica=Math.max(0,sa
     "Telas pendentes na loja: "+fica,
     "Ocorrência: "+(r.ob||"—"),
     "","📷 "+motZapFotos(s.id).length+" foto(s) em anexo"].join("\n")}
+function motResumoTxt(LST,PP,reg){
+  const nf=s=>s||"—",hh=t=>t?hhDe(t):"—";
+  let ent=0,ne=0,td=0,tr=0;
+  const linhas=LST.map((s,i)=>{const r=PP[s.id]||{};
+    const od=s.ref?((mot.ocd||{})[s.ref.replace("/","_")]||{}):{};
+    const fin=!!od.fin;if(fin)ent++;if(r.ne)ne++;td+=(+r.td||0);tr+=(+r.tr||0);
+    const est=r.ne?("NÃO ENTREGUE"+(r.mo?" ("+r.mo+")":"")):(fin?"entregue":"sem baixa");
+    return (i+1)+". "+(s.cliente||"Loja")+" — "+hh(r.c)+" → "+hh(r.s)+" · "+est});
+  const dur=(reg.ini&&reg.fim)?fmtMin(minEnt(reg.ini,reg.fim)):"—";
+  return ["🚚 RESUMO DA ROTA · MAX PÃES",
+    "Motorista: "+U((perfil&&perfil.nome)||""),
+    "Data: "+dBR(mot.dia),"",
+    "Saída da empresa: "+hh(reg.ini),
+    "Chegada na empresa: "+hh(reg.fim),
+    "Tempo de rota: "+dur,"",
+    "Paradas: "+LST.length+" · Entregues: "+ent+" · Não entregues: "+ne,
+    "Telas deixadas: "+td+" · Telas recolhidas: "+tr,"",
+    ...linhas,
+    "","Observações do dia: "+nf(reg.obs)].join("\n")}
+function motZapRota(LST,PP,reg,b){const t=motResumoTxt(LST,PP,reg),R0="Compartilhar resumo da rota";
+  const volta=()=>setTimeout(()=>{if(b.isConnected)b.textContent=R0},6000);
+  if(navigator.share){navigator.share({text:t}).catch(e=>{if(e&&e.name==="AbortError")return;b.textContent="Toque de novo para enviar";volta()});return}
+  abreWa(t)}
 function motZap(s,r,b){const t=motZapTxt(s,r),fs=motZapFotos(s.id),R0="Compartilhar checklist no WhatsApp";
   const volta=()=>setTimeout(()=>{if(b.isConnected)b.textContent=R0},6000);
   const falhou=()=>{b.textContent="Toque de novo para enviar";volta()};
@@ -3877,6 +3900,8 @@ function motRender(){const T=$("mot");if(!T.classList.contains("on"))return;
   const c9=card(reg.fim?"ok":"");c9.innerHTML="<h3>Chegada na empresa</h3><span class='ms'>"+(reg.ini&&reg.fim?"Rota de "+fmtMin(minEnt(reg.ini,reg.fim)):"Último check-out: toque ao chegar na fábrica")+"</span>";
   const g9=document.createElement("div");g9.className="mb";g9.appendChild(motBtn("🏁 Cheguei na empresa (fim da rota)",reg.fim,()=>motGrava({fim:Date.now()}),()=>motGrava({fim:0}),"big"));c9.appendChild(g9);
   const ob9=document.createElement("textarea");ob9.placeholder="Observações do dia";ob9.value=reg.obs||"";ob9.onchange=()=>motGrava({obs:ob9.value.trim()});c9.appendChild(ob9);
+  if(reg.fim){const gz=document.createElement("div");gz.className="mb";const bz=document.createElement("button");bz.className="sec zap big";
+    bz.textContent="Compartilhar resumo da rota";bz.onclick=()=>motZapRota(LST,PP,reg,bz);gz.appendChild(bz);c9.appendChild(gz)}
   C.appendChild(c9)}
 document.addEventListener("focusout",()=>{setTimeout(()=>{if(mot.adiado)motRender()},150)});
 $("motr").onclick=()=>{mot.dia="";motAbrir()};
@@ -4305,7 +4330,7 @@ $("mdj").onclick=async()=>{const D=mdDados();if(!D.length){$("mdm").textContent=
     $("md").classList.remove("on");abrirPrev("Relatório de entregas pronto. Toque em Salvar JPG ou Salvar PDF.")}
   catch(e){$("mdm").textContent="Não consegui gerar o relatório."}
   b.textContent="Gerar relatório (JPG)"};
-const VER="260";
+const VER="261";
 let swReg=null,pediuAtt=false,recarregando=false;
 function mostraAtt(w){const e=$("attb");if(!e||e.dataset.on==="1")return;e.dataset.on="1";pintaBarras();
   $("attok").onclick=()=>{$("attok").textContent="Atualizando…";pediuAtt=true;
