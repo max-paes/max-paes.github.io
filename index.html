@@ -1577,15 +1577,20 @@ const SBADM=(()=>{try{const h=(location.hash||"").toLowerCase();
   return localStorage.getItem("mpv:adm")==="1"||localStorage.getItem("mpv:papelReal")==="developer"}catch(e){return false}})();
 let sbNoAr=false;
 function sbTela(msg){if(sbNoAr)return;sbNoAr=true;
-  try{document.title="Sistema indisponivel"}catch(e){}
+  try{document.title="Não foi possível acessar esse site"}catch(e){}
   const d=document.createElement("div");d.id="sbv";
-  d.style.cssText="position:fixed;inset:0;z-index:99999;background:#0b2545;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,-apple-system,Arial,sans-serif";
-  const c=document.createElement("div");c.style.cssText="max-width:430px";
-  const t=document.createElement("div");t.textContent="Sistema indisponível";t.style.cssText="font-size:22px;font-weight:700;margin-bottom:10px";
-  const q=document.createElement("div");q.textContent=msg||"O aplicativo está temporariamente fora do ar. Tente novamente mais tarde.";q.style.cssText="font-size:16px;line-height:1.5;opacity:.9";
-  const b=document.createElement("button");b.textContent="Tentar de novo";b.style.cssText="margin-top:22px;padding:12px 22px;border:0;border-radius:10px;font-size:16px;font-weight:700;background:#fff;color:#0b2545";
+  d.style.cssText="position:fixed;inset:0;z-index:99999;background:#fff;color:#202124;display:flex;align-items:flex-start;justify-content:flex-start;padding:72px 24px 24px;font-family:system-ui,-apple-system,Roboto,Arial,sans-serif;overflow:auto";
+  const c=document.createElement("div");c.style.cssText="max-width:480px";
+  const ic=document.createElement("div");ic.style.cssText="width:72px;height:72px;margin-bottom:28px;opacity:.6";
+  ic.innerHTML='<svg viewBox="0 0 72 72" width="72" height="72" fill="none" stroke="#5f6368" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h26l12 12v44H18z"/><path d="M44 8v12h12"/><circle cx="29" cy="36" r="2" fill="#5f6368"/><circle cx="45" cy="36" r="2" fill="#5f6368"/><path d="M28 52c4-5 14-5 18 0"/></svg>';
+  const t=document.createElement("div");t.textContent="Não foi possível acessar esse site";t.style.cssText="font-size:24px;font-weight:500;margin-bottom:14px;line-height:1.3";
+  const q=document.createElement("div");q.textContent="O endereço demorou muito para responder.";q.style.cssText="font-size:15px;line-height:1.55;color:#5f6368";
+  const l=document.createElement("ul");l.style.cssText="font-size:15px;line-height:1.7;color:#5f6368;margin:14px 0 0;padding-left:20px";
+  ["Verifique a conexão com a internet","Verifique o proxy e o firewall"].forEach(x=>{const li=document.createElement("li");li.textContent=x;l.appendChild(li)});
+  const e=document.createElement("div");e.textContent="ERRO 144 · CONEXÃO INDISPONÍVEL";e.style.cssText="font-size:12px;letter-spacing:.4px;color:#80868b;margin-top:26px";
+  const b=document.createElement("button");b.textContent="Atualizar";b.style.cssText="margin-top:24px;padding:10px 22px;border:0;border-radius:18px;font-size:14px;font-weight:500;background:#1a73e8;color:#fff";
   b.onclick=()=>location.reload();
-  c.appendChild(t);c.appendChild(q);c.appendChild(b);d.appendChild(c);
+  c.appendChild(ic);c.appendChild(t);c.appendChild(q);c.appendChild(l);c.appendChild(e);c.appendChild(b);d.appendChild(c);
   const poe=()=>{try{document.documentElement.appendChild(d);if(document.body)document.body.style.display="none"}catch(e){}};
   poe();try{document.addEventListener("DOMContentLoaded",poe)}catch(e){}}
 function sbSet(chave,on,msg){try{localStorage.setItem(chave,on?"1":"0");if(msg)localStorage.setItem("mpv:sbm",msg)}catch(e){}
@@ -4347,7 +4352,7 @@ $("mdj").onclick=async()=>{const D=mdDados();if(!D.length){$("mdm").textContent=
     $("md").classList.remove("on");abrirPrev("Relatório de entregas pronto. Toque em Salvar JPG ou Salvar PDF.")}
   catch(e){$("mdm").textContent="Não consegui gerar o relatório."}
   b.textContent="Gerar relatório (JPG)"};
-const VER="270";
+const VER="271";
 let swReg=null,pediuAtt=false,recarregando=false;
 function mostraAtt(w){const e=$("attb");if(!e||e.dataset.on==="1")return;e.dataset.on="1";pintaBarras();
   $("attok").onclick=()=>{$("attok").textContent="Atualizando…";pediuAtt=true;
