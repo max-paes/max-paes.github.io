@@ -1,4 +1,4 @@
-const CACHE="riv-v4";
+const CACHE="riv-v5";
 const ARQ=["./","index.html","logo.webp","icon-192.png","icon-512.png","manifest.webmanifest"];
 self.addEventListener("install",e=>{self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ARQ).catch(()=>{})))});

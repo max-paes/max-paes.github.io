@@ -145,8 +145,10 @@ const $=i=>document.getElementById(i);
 const ITENS=["PÃO BOLÃO / BAIANO","PÃO BOLINHA DE LEITE 400g","PÃO AMOR 500g","PÃO HAMBURGUER 400g","PÃO HOT DOG 400g","PÃO HAMBURGUER 500g","PÃO HOT DOG 550g","PÃO COCO 500g","PÃO DE FORMA 500g","PÃO DE FORMA INTEGRAL 500g","PÃO INTEGRAL MULTIGRÃOS 350g","PÃO MULTIGRÃO S/ AÇÚCAR 350g","PÃO ÁRABE 400g","PÃO BOLÃO COM GERGELIM 500g","PÃO BOLÃO C/6 UNID. 550g","PÃO GUARÚ 350g","PÃO BRIOCHE 400g","PÃO BRIOCHE C/ GERGELIM 400g","PÃO DE REQUEIJÃO 330g","TORRADAS 220g","TORRADAS 300g","BOLO 500g","PANETONE CHOCOLATE 400g","PANETONE FRUTAS 400g","BOLACHA ACEBOLADA 250g","BOLACHA ÁGUA E SAL 300g","BOLACHA AMANTEIGADA 250g","BOLACHA INTEGRAL 250g","FARINHA DE ROSCA"];
 const PGTOS=[["especie","Espécie"],["pix","Pix"],["prazo","Prazo"]];
 const DONO_EMAIL="wesleyfalcao3@gmail.com";
+const SUP_EMAIL="dilsonalves@rotainterior.com.br";
 const ehDonoEm=e=>String(e||"").trim().toLowerCase()===DONO_EMAIL;
-const VERSAO="4";
+const ehSupEm=e=>String(e||"").trim().toLowerCase()===SUP_EMAIL;
+const VERSAO="5";
 
 /* ---------- logo ---------- */
 const LOGOIMG="logo.webp";
@@ -267,10 +269,10 @@ $("lgb").onclick=async()=>{const m=$("lgm");m.className="msg";
   if(!FB){m.textContent="A nuvem ainda não foi ligada. Use os botões abaixo.";return}
   try{m.textContent="Entrando…";const fb=await ligaNuvem();
     const c=await fb.auth().signInWithEmailAndPassword($("lgem").value.trim(),$("lgsn").value);
-    const dono=ehDonoEm(c.user.email);
+    const dono=ehDonoEm(c.user.email),supFixo=ehSupEm(c.user.email);
     const d=await fb.firestore().collection("usuarios").doc(c.user.uid).get();
     let u=d.exists?d.data():null;
-    if(dono){const nv={nome:U((u&&u.nome)||c.user.email.split("@")[0]),papel:"developer",ativo:true,pendente:false,email:c.user.email};
+    if(dono||supFixo){const nv={nome:U((u&&u.nome)||c.user.email.split("@")[0]),papel:dono?"developer":"supervisor",ativo:true,pendente:false,email:c.user.email};
       try{await fb.firestore().collection("usuarios").doc(c.user.uid).set(nv,{merge:true})}catch(e){}
       u=Object.assign({},u||{},nv)}
     if(!u){m.textContent="Esse acesso ainda não foi liberado pelo supervisor.";return}
@@ -290,10 +292,11 @@ else{$("lgloc").hidden=true;$("lgnovo").hidden=false;
     if(sn.length<6){m.textContent="A senha precisa de pelo menos 6 letras ou números.";return}
     try{m.textContent="Criando…";const fb=await ligaNuvem();
       const c=await fb.auth().createUserWithEmailAndPassword(em,sn);
-      const dono=ehDonoEm(em);
-      await fb.firestore().collection("usuarios").doc(c.user.uid).set({nome:nm,papel:dono?"developer":"vendedor",ativo:dono,pendente:!dono,email:em,criado:Date.now()});
-      if(dono){nuvem=fb.firestore();escuta();m.textContent="";
-        entra({nome:nm,papel:lsG("ri:vercomo")||"supervisor",papelReal:"developer",uid:c.user.uid});return}
+      const dono=ehDonoEm(em),supFixo=ehSupEm(em),livre=dono||supFixo;
+      const pp=dono?"developer":(supFixo?"supervisor":"vendedor");
+      await fb.firestore().collection("usuarios").doc(c.user.uid).set({nome:nm,papel:pp,ativo:livre,pendente:!livre,email:em,criado:Date.now()});
+      if(livre){nuvem=fb.firestore();escuta();m.textContent="";
+        entra({nome:nm,papel:dono?(lsG("ri:vercomo")||"supervisor"):"supervisor",papelReal:dono?"developer":"supervisor",uid:c.user.uid});return}
       m.className="msg ok";m.textContent="Acesso criado. Peça ao supervisor para liberar, depois entre normalmente.";
       $("lgform").hidden=true;$("lgabrir").textContent="Criar meu acesso";
       try{await fb.auth().signOut()}catch(e){}}
@@ -810,14 +813,17 @@ async function acessos(){
   let us=[];
   try{const sn=await nuvem.collection("usuarios").get();us=sn.docs.map(d=>Object.assign({id:d.id},d.data()))}
   catch(e){$("ovlb").innerHTML='<h2>Acessos</h2><p class="msg">Não deu para ler os acessos agora.</p><button class="bt full" id="afecha">Fechar</button>';$("afecha").onclick=()=>$("ovl").classList.remove("on");return}
+  us=us.filter(u=>(u.papel||"vendedor")!=="developer");
   us.sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
+  const motAtivo=us.find(u=>(u.papel||"vendedor")==="vendedor"&&u.ativo!==false);
   $("ovlb").innerHTML='<h2>Acessos</h2>'
-    +'<p style="margin:0 0 8px;font-size:13px;color:var(--mute)">Quem cria o acesso no app entra como motorista bloqueado. Libere aqui.</p>'
+    +'<p style="margin:0 0 8px;font-size:13px;color:var(--mute)">Quem cria o acesso no app entra como motorista bloqueado. Libere aqui. <b>Só pode haver um motorista liberado por vez.</b></p>'
+    +(motAtivo?'<p style="margin:0 0 8px;font-size:13px;color:var(--mute)">Motorista de hoje: <b>'+(motAtivo.nome||motAtivo.email||"")+'</b>. Para trocar, bloqueie ele primeiro.</p>':"")
     +(us.length?'<div class="list" id="alista">'+us.map(u=>
       '<div class="row" data-u="'+u.id+'"><div class="n">'+(u.nome||u.email||u.id)+'<small>'+(u.email||"")+' · '
       +(u.ativo===false?'<span class="tag pz">bloqueado</span>':'<span class="tag">liberado</span>')+'</small>'
       +'<div class="chips" style="margin:6px 0 0">'+PAPEIS.map(([k,t])=>'<button data-p="'+k+'" aria-pressed="'+((u.papel||"vendedor")===k)+'">'+t+'</button>').join("")+'</div></div>'
-      +'<button class="bt'+(u.ativo===false?" pri":"")+'" data-lib="'+(u.ativo===false?1:0)+'">'+(u.ativo===false?"Liberar":"Bloquear")+'</button></div>').join("")+'</div>'
+      +'<button class="bt'+(u.ativo===false?" pri":"")+'" data-lib="'+(u.ativo===false?1:0)+'"'+((u.ativo===false&&motAtivo&&(u.papel||"vendedor")==="vendedor")?' data-bloq="1" style="opacity:.55"':"")+'>'+(u.ativo===false?"Liberar":"Bloquear")+'</button></div>').join("")+'</div>'
       :'<div class="vazio">Ninguém criou acesso ainda.</div>')
     +'<button class="bt full" id="afecha" style="margin-top:10px">Fechar</button>';
   $("afecha").onclick=()=>$("ovl").classList.remove("on");
@@ -827,6 +833,7 @@ async function acessos(){
     const r=e.target.closest(".row[data-u]");if(!r)return;const id=r.dataset.u;
     const bp=e.target.closest("button[data-p]");if(bp){grava(id,{papel:bp.dataset.p});return}
     const bl=e.target.closest("button[data-lib]");if(bl){const lib=bl.dataset.lib==="1";
+      if(lib&&bl.dataset.bloq==="1"){alert("Já existe um motorista liberado. Bloqueie o motorista atual antes de liberar outro.");return}
       if(!lib&&!confirm("Bloquear esse acesso?"))return;
       grava(id,{ativo:lib,pendente:false})}}}
 
