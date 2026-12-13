@@ -141,7 +141,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-
 const $=i=>document.getElementById(i);
 const ITENS=["PÃO BOLÃO / BAIANO","PÃO BOLINHA DE LEITE 400g","PÃO AMOR 500g","PÃO HAMBURGUER 400g","PÃO HOT DOG 400g","PÃO HAMBURGUER 500g","PÃO HOT DOG 550g","PÃO COCO 500g","PÃO DE FORMA 500g","PÃO DE FORMA INTEGRAL 500g","PÃO INTEGRAL MULTIGRÃOS 350g","PÃO MULTIGRÃO S/ AÇÚCAR 350g","PÃO ÁRABE 400g","PÃO BOLÃO COM GERGELIM 500g","PÃO BOLÃO C/6 UNID. 550g","PÃO GUARÚ 350g","PÃO BRIOCHE 400g","PÃO BRIOCHE C/ GERGELIM 400g","PÃO DE REQUEIJÃO 330g","TORRADAS 220g","TORRADAS 300g","BOLO 500g","PANETONE CHOCOLATE 400g","PANETONE FRUTAS 400g","BOLACHA ACEBOLADA 250g","BOLACHA ÁGUA E SAL 300g","BOLACHA AMANTEIGADA 250g","BOLACHA INTEGRAL 250g","FARINHA DE ROSCA"];
 const PGTOS=[["especie","Espécie"],["pix","Pix"],["prazo","Prazo"]];
-const VERSAO="2";
+const DONO_EMAIL="wesleyfalcao3@gmail.com";
+const ehDonoEm=e=>String(e||"").trim().toLowerCase()===DONO_EMAIL;
+const VERSAO="3";
 
 /* ---------- logo ---------- */
 const LOGOIMG="logo.webp";
@@ -255,9 +257,13 @@ $("lgb").onclick=async()=>{const m=$("lgm");m.className="msg";
   if(!FB){m.textContent="A nuvem ainda não foi ligada. Use os botões abaixo.";return}
   try{m.textContent="Entrando…";const fb=await ligaNuvem();
     const c=await fb.auth().signInWithEmailAndPassword($("lgem").value.trim(),$("lgsn").value);
+    const dono=ehDonoEm(c.user.email);
     const d=await fb.firestore().collection("usuarios").doc(c.user.uid).get();
-    const u=d.exists?d.data():{nome:c.user.email,papel:"vendedor"};
-    if(!d.exists){m.textContent="Esse acesso ainda não foi liberado pelo supervisor.";return}
+    let u=d.exists?d.data():null;
+    if(dono){const nv={nome:U((u&&u.nome)||c.user.email.split("@")[0]),papel:"supervisor",ativo:true,pendente:false,email:c.user.email};
+      try{await fb.firestore().collection("usuarios").doc(c.user.uid).set(nv,{merge:true})}catch(e){}
+      u=Object.assign({},u||{},nv)}
+    if(!u){m.textContent="Esse acesso ainda não foi liberado pelo supervisor.";return}
     if(u.ativo===false){m.textContent=u.pendente?"Acesso aguardando liberação do supervisor.":"Acesso desativado. Fale com o supervisor.";return}
     nuvem=fb.firestore();escuta();m.textContent="";
     entra({nome:U(u.nome),papel:u.papel||"vendedor",uid:c.user.uid})}
@@ -273,7 +279,10 @@ else{$("lgloc").hidden=true;$("lgnovo").hidden=false;
     if(sn.length<6){m.textContent="A senha precisa de pelo menos 6 letras ou números.";return}
     try{m.textContent="Criando…";const fb=await ligaNuvem();
       const c=await fb.auth().createUserWithEmailAndPassword(em,sn);
-      await fb.firestore().collection("usuarios").doc(c.user.uid).set({nome:nm,papel:"vendedor",ativo:false,pendente:true,email:em,criado:Date.now()});
+      const dono=ehDonoEm(em);
+      await fb.firestore().collection("usuarios").doc(c.user.uid).set({nome:nm,papel:dono?"supervisor":"vendedor",ativo:dono,pendente:!dono,email:em,criado:Date.now()});
+      if(dono){nuvem=fb.firestore();escuta();m.textContent="";
+        entra({nome:nm,papel:"supervisor",uid:c.user.uid});return}
       m.className="msg ok";m.textContent="Acesso criado. Peça ao supervisor para liberar, depois entre normalmente.";
       $("lgform").hidden=true;$("lgabrir").textContent="Criar meu acesso";
       try{await fb.auth().signOut()}catch(e){}}
