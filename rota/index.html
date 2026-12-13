@@ -91,6 +91,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-
 .tag.px{background:#e2f1fb;color:#15618f}
 #attb{position:fixed;left:0;right:0;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:8;display:flex;gap:8px;align-items:center;justify-content:center;padding:8px 12px}
 #attb button{background:var(--brand2);color:#fff;border:0;border-radius:999px;padding:10px 18px;font:800 14px Archivo,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#vcb{position:fixed;left:10px;bottom:calc(100px + env(safe-area-inset-bottom,0px));z-index:9;display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--brand);border-radius:999px;padding:5px 10px 5px 12px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+#vcb select{border:0;background:transparent;color:var(--brand);font:800 13px Archivo,sans-serif;padding:4px 2px;width:auto;min-height:32px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -133,6 +135,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-
 <main id="tela"></main>
 <div class="bar" id="barra" hidden></div>
 <div id="attb" hidden><button id="attok">Atualizar o app</button></div>
+<div id="vcb" hidden><span>👁</span><select id="vcsel" aria-label="Usar o app como"><option value="supervisor">Supervisor</option><option value="vendedor">Motorista</option></select></div>
 
 <div id="ovl" class="ov"><div class="box" id="ovlb"></div></div>
 <div id="ovd" class="ov"><div class="box" id="ovdb" style="max-width:940px"></div></div>
@@ -143,7 +146,7 @@ const ITENS=["PÃO BOLÃO / BAIANO","PÃO BOLINHA DE LEITE 400g","PÃO AMOR 500g
 const PGTOS=[["especie","Espécie"],["pix","Pix"],["prazo","Prazo"]];
 const DONO_EMAIL="wesleyfalcao3@gmail.com";
 const ehDonoEm=e=>String(e||"").trim().toLowerCase()===DONO_EMAIL;
-const VERSAO="3";
+const VERSAO="4";
 
 /* ---------- logo ---------- */
 const LOGOIMG="logo.webp";
@@ -227,6 +230,8 @@ function salvaPrecos(){DB.precos.__ts=Date.now();salvaDB();marca("precos","preco
 function salvaVenda(v){v.ts=Date.now();DB.vendas[v.id]=v;salvaDB();marca("vendas",v.id)}
 function salvaCarga(c){c.ts=Date.now();DB.carga[c.id]=c;salvaDB();marca("carga",c.id)}
 const ehSup=()=>!!(perfil&&perfil.papel==="supervisor");
+const ehDev=()=>!!(perfil&&perfil.papelReal==="developer");
+const manda=()=>ehSup()||ehDev();
 
 /* lojas já conhecidas da rota (entram uma vez em cada aparelho) */
 const SEED=[["l1","MERCANTIL SÃO JOAQUIM","PALHANO"],["l2","PIZZARIA LOLIPOP","PALHANO"],
@@ -249,8 +254,13 @@ function buscaLoja(t){const q=canon(t);if(!q)return [];const qs=q.replace(/ /g,"
 $("lglogo").innerHTML=logoSVG(96);
 $("hlogo").innerHTML=logoSVG(44);
 function entra(p){perfil=p;jSet("ri:perfil",p);$("lg").classList.remove("on");$("hd").hidden=false;
-  $("hquem").textContent=(p.nome||"")+" · "+(p.papel==="supervisor"?"Supervisor":"Motorista-vendedor");
-  abreApp()}
+  pintaQuem();abreApp();vcPinta()}
+function pintaQuem(){if(!perfil)return;
+  $("hquem").textContent=(perfil.nome||"")+" · "+(perfil.papelReal==="developer"?"Developer · vendo como "+PAPEL_TXT(perfil.papel):PAPEL_TXT(perfil.papel))}
+function vcPinta(){const b=$("vcb");if(!b)return;b.hidden=!ehDev();
+  if(ehDev())$("vcsel").value=perfil.papel||"supervisor"}
+function verComo(pp){if(!ehDev())return;perfil.papel=pp;jSet("ri:perfil",perfil);lsS("ri:vercomo",pp);
+  pintaQuem();abreApp();aviso("Vendo como "+PAPEL_TXT(pp))}
 $("lgsup").onclick=()=>{const n=U($("lgnome").value)||"SUPERVISOR";entra({nome:n,papel:"supervisor",uid:"local-sup"})};
 $("lgven").onclick=()=>{const n=U($("lgnome").value)||"MOTORISTA";entra({nome:n,papel:"vendedor",uid:"local-ven"})};
 $("lgb").onclick=async()=>{const m=$("lgm");m.className="msg";
@@ -260,13 +270,14 @@ $("lgb").onclick=async()=>{const m=$("lgm");m.className="msg";
     const dono=ehDonoEm(c.user.email);
     const d=await fb.firestore().collection("usuarios").doc(c.user.uid).get();
     let u=d.exists?d.data():null;
-    if(dono){const nv={nome:U((u&&u.nome)||c.user.email.split("@")[0]),papel:"supervisor",ativo:true,pendente:false,email:c.user.email};
+    if(dono){const nv={nome:U((u&&u.nome)||c.user.email.split("@")[0]),papel:"developer",ativo:true,pendente:false,email:c.user.email};
       try{await fb.firestore().collection("usuarios").doc(c.user.uid).set(nv,{merge:true})}catch(e){}
       u=Object.assign({},u||{},nv)}
     if(!u){m.textContent="Esse acesso ainda não foi liberado pelo supervisor.";return}
     if(u.ativo===false){m.textContent=u.pendente?"Acesso aguardando liberação do supervisor.":"Acesso desativado. Fale com o supervisor.";return}
     nuvem=fb.firestore();escuta();m.textContent="";
-    entra({nome:U(u.nome),papel:u.papel||"vendedor",uid:c.user.uid})}
+    const dv=(u.papel==="developer");
+    entra({nome:U(u.nome),papel:dv?(lsG("ri:vercomo")||"supervisor"):(u.papel||"vendedor"),papelReal:dv?"developer":(u.papel||"vendedor"),uid:c.user.uid})}
   catch(e){m.textContent="Não entrou: confira e-mail e senha."}};
 $("bsair").onclick=()=>{if(!confirm("Sair do app?"))return;perfil=null;lsS("ri:perfil","");location.reload()};
 if(!FB){$("lgem").closest("label").hidden=true;$("lgsn").closest("label").hidden=true;$("lgb").hidden=true;$("lgsub").textContent="Escolha como vai usar o app"}
@@ -280,9 +291,9 @@ else{$("lgloc").hidden=true;$("lgnovo").hidden=false;
     try{m.textContent="Criando…";const fb=await ligaNuvem();
       const c=await fb.auth().createUserWithEmailAndPassword(em,sn);
       const dono=ehDonoEm(em);
-      await fb.firestore().collection("usuarios").doc(c.user.uid).set({nome:nm,papel:dono?"supervisor":"vendedor",ativo:dono,pendente:!dono,email:em,criado:Date.now()});
+      await fb.firestore().collection("usuarios").doc(c.user.uid).set({nome:nm,papel:dono?"developer":"vendedor",ativo:dono,pendente:!dono,email:em,criado:Date.now()});
       if(dono){nuvem=fb.firestore();escuta();m.textContent="";
-        entra({nome:nm,papel:"supervisor",uid:c.user.uid});return}
+        entra({nome:nm,papel:lsG("ri:vercomo")||"supervisor",papelReal:"developer",uid:c.user.uid});return}
       m.className="msg ok";m.textContent="Acesso criado. Peça ao supervisor para liberar, depois entre normalmente.";
       $("lgform").hidden=true;$("lgabrir").textContent="Criar meu acesso";
       try{await fb.auth().signOut()}catch(e){}}
@@ -291,6 +302,7 @@ else{$("lgloc").hidden=true;$("lgnovo").hidden=false;
 /* ---------- navegação ---------- */
 const ABAS={vendedor:[["venda","VENDA"],["troca","TROCA"],["carga","CARGA"],["hist","HISTÓRICO"]],
             supervisor:[["lojas","LOJAS"],["precos","PREÇOS"],["rel","RELATÓRIOS"],["fin","FINANCEIRO"],["carga","CARGA"]]};
+const PAPEL_TXT=p=>p==="supervisor"?"Supervisor":"Motorista-vendedor";
 let aba="";
 let V=jGet("ri:venda",{lojaId:"",itens:{},trocas:{},pgto:"",obs:"",data:hoje()});
 const salvaV=()=>jSet("ri:venda",V);
@@ -770,9 +782,9 @@ function telaFin(){const vs=filtradas();barra("");
 /* ---------- configurações ---------- */
 $("bcfg").onclick=()=>{const t=document.documentElement.getAttribute("data-theme")||"light";
   $("ovlb").innerHTML='<h2>Configurações</h2>'
-   +'<p style="margin:0 0 10px;font-size:13.5px;color:var(--mute)">'+(perfil.nome||"")+' · '+(perfil.papel==="supervisor"?"Supervisor":"Motorista-vendedor")+' · versão '+VERSAO+(nuvem?" · nuvem ligada":" · sem nuvem agora")+'</p>'
+   +'<p style="margin:0 0 10px;font-size:13.5px;color:var(--mute)">'+(perfil.nome||"")+' · '+(perfil.papelReal==="developer"?"Developer":PAPEL_TXT(perfil.papel))+' · versão '+VERSAO+(nuvem?" · nuvem ligada":" · sem nuvem agora")+'</p>'
    +'<div class="chips" id="ctema"><button data-t="light" aria-pressed="'+(t==="light")+'">Claro</button><button data-t="dark" aria-pressed="'+(t==="dark")+'">Escuro</button></div>'
-   +(perfil.papel==="supervisor"?'<button class="bt full" id="cacc" style="margin-bottom:8px">Gerenciar acessos</button>':"")
+   +(manda()?'<button class="bt full" id="cacc" style="margin-bottom:8px">Gerenciar acessos</button>':"")
    +'<div class="sep"></div><button class="bt full" id="cbkp">Salvar cópia dos dados</button>'
    +'<button class="bt full" id="crest" style="margin-top:8px">Restaurar cópia</button><input type="file" id="cfile" accept="application/json" hidden>'
    +'<button class="bt full" id="cfecha" style="margin-top:8px">Fechar</button>';
@@ -833,8 +845,9 @@ checaVersao();setInterval(checaVersao,15*60*1000);
 /* ---------- início ---------- */
 const tema=lsG("ri:tema");if(tema)document.documentElement.setAttribute("data-theme",tema);
 if(FB&&perfil&&/^(local|demo)-/.test(perfil.uid||"")){perfil=null;lsS("ri:perfil","")}
+$("vcsel").onchange=()=>verComo($("vcsel").value);
 if(perfil&&perfil.nome){$("lg").classList.remove("on");$("hd").hidden=false;
-  $("hquem").textContent=(perfil.nome||"")+" · "+(perfil.papel==="supervisor"?"Supervisor":"Motorista-vendedor");
+  pintaQuem();vcPinta();
   if(FB)ligaNuvem().then(fb=>{if(fb&&fb.auth().currentUser){nuvem=fb.firestore();escuta()}}).catch(()=>{});
   abreApp()}
 
