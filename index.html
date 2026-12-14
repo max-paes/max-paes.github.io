@@ -3255,7 +3255,8 @@ function cabecalho(x,W,P,logo,tit,campos,dTxt){
 }
 const rotDoc=p=>p==="supervisor"?"Vendedor":(p==="promotor"||p==="developer")?"Promotor":"Vendedor";
 let docVend=null;
-function caixasDe(o){let cx=0,fu=0,fi=0;ITENS.forEach(n=>{const k=CX[n],v=o[n]||0;if(!k||v<=0)return;cx+=Math.floor(v/k);if(v%k){fu+=v%k;fi++}});return{cx,fu,fi}}
+function caixasDe(o){let cx=0,fu=0,fi=0,fr=0;ITENS.forEach(n=>{const k=CX[n],v=o[n]||0;if(!k||v<=0)return;cx+=Math.floor(v/k);if(v%k){fu+=v%k;fi++;fr+=(v%k)/k}});
+  return{cx,fu,fi,est:cx+Math.ceil(fr-1e-9)}}
 /* quebra o texto da observação em linhas que cabem na largura do documento */
 let scTxt=null;
 function quebraTxt(t,fnt,w,max){const sc=scTxt||(scTxt=document.createElement("canvas").getContext("2d"));sc.font=fnt;const out=[];
@@ -3268,12 +3269,12 @@ function quebraTxt(t,fnt,w,max){const sc=scTxt||(scTxt=document.createElement("c
     }});
   return out.slice(0,max)}
 const obsDoc=m=>docObs?String(obs[m]||"").trim():"";
-function blocoCaixas(x,o,P,tw,y,so,txt){const {cx,fu,fi}=caixasDe(o);
+function blocoCaixas(x,o,P,tw,y,so,txt){const {cx,fu,fi,est}=caixasDe(o);
   const ls=String(txt||"").trim()?quebraTxt(txt,"800 29px "+FT,tw-40,8):[];
   const h=76+(ls.length?30+38*ls.length:0);if(so)return h;
   x.fillStyle="#f1f5fc";rr(x,P,y+14,tw,h-14,14);x.fill();x.strokeStyle=AZ;x.lineWidth=2;rr(x,P,y+14,tw,h-14,14);x.stroke();
   x.textAlign="left";x.fillStyle=AZ;x.font="800 26px "+FT;
-  x.fillText("CAIXAS: "+cx+(cx===1?" caixa":" caixas")+(fi?" + "+fu+(fu===1?" item":" itens")+" fracionado"+(fu===1?"":"s"):""),P+20,y+54);
+  x.fillText("CAIXAS: "+cx+(cx===1?" caixa":" caixas")+(fi?" + "+fu+(fu===1?" item":" itens")+" fracionado"+(fu===1?"":"s")+(est>cx?"  (\u2248 "+est+(est===1?" caixa":" caixas")+")":""):""),P+20,y+54);
   if(ls.length){x.fillStyle=LARANJA;x.font="800 22px "+FT;x.fillText("OBSERVAÇÃO:",P+20,y+90);
     x.font="800 29px "+FT;ls.forEach((l,i)=>x.fillText(l,P+20,y+90+38*(i+1)))}
   return h}
@@ -4360,7 +4361,7 @@ $("mdj").onclick=async()=>{const D=mdDados();if(!D.length){$("mdm").textContent=
     $("md").classList.remove("on");abrirPrev("Relatório de entregas pronto. Toque em Salvar JPG ou Salvar PDF.")}
   catch(e){$("mdm").textContent="Não consegui gerar o relatório."}
   b.textContent="Gerar relatório (JPG)"};
-const VER="273";
+const VER="274";
 let swReg=null,pediuAtt=false,recarregando=false;
 function mostraAtt(w){const e=$("attb");if(!e||e.dataset.on==="1")return;e.dataset.on="1";pintaBarras();
   $("attok").onclick=()=>{$("attok").textContent="Atualizando…";pediuAtt=true;
