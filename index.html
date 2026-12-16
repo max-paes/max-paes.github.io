@@ -1785,7 +1785,7 @@ function cadDe(nome){if(!nome||!String(nome).trim())return null;
   if(hit.length>1){const pt=hit.filter(r=>cadNomes(r).some(nm=>{const f=chave2(canon(nm));return f===k||k.startsWith(f+" ")||f.startsWith(k+" ")}));
     if(pt.length===1)return cadObj(pt[0])}
   return null}
-let cadNv={};try{const j=JSON.parse(lsG("mpv:cadnv")||"{}");if(j&&typeof j==="object")cadNv=j}catch(_){}
+let cadNv={};let cadNvOk=false;try{const j=JSON.parse(lsG("mpv:cadnv")||"{}");if(j&&typeof j==="object")cadNv=j}catch(_){}
 let docPreco=lsG("mpv:docpreco")==="1",docObs=false,clIni=false;
 let lojaId="",lojaDoc="";/* loja escolhida para este pedido: código e CNPJ */
 /* lojas da mesma rede que ainda não tinham ficha; o código 101/102 não briga com os cadastrados na nuvem */
@@ -1833,7 +1833,7 @@ function precoDoc(item){const pl=precosDaLoja(lojaAtual());const v=pl&&pl[item]>
 function clNuvemIni(){if(clIni||!fbDb)return;clIni=true;
   try{fbDb.collection("obsent").doc("_cadastro").onSnapshot(sn=>{const d=sn.exists?(sn.data()||{}):{},n={};
     Object.keys(d).forEach(k=>{if(/^l\d+$/.test(k)){try{n[k.slice(1)]=JSON.parse(d[k])}catch(_){}}});
-    cadNv=n;cadSync();lsS("mpv:cadnv",JSON.stringify(n));cadSb=d.sb===true;try{sbSet("mpv:sb2",cadSb,d.sbm||"")}catch(_){}try{sbPinta()}catch(_){}try{if($("clv").classList.contains("on")&&!clSel)clItens($("clq").value)}catch(_){}},()=>{clIni=false})}catch(_){clIni=false}}
+    cadNv=n;cadNvOk=true;cadSync();lsS("mpv:cadnv",JSON.stringify(n));cadSb=d.sb===true;try{sbSet("mpv:sb2",cadSb,d.sbm||"")}catch(_){}try{sbPinta()}catch(_){}try{if($("clv").classList.contains("on")&&!clSel)clItens($("clq").value)}catch(_){}},()=>{clIni=false})}catch(_){clIni=false}}
 function garanteClientes(){let n=0;CLI_NOVOS.forEach(([nm,en])=>{const k=chave2(canon(nm)),ex=clientes.find(c=>chave2(canon(c.nome))===k);
   if(!ex){clientes.push({nome:nm,endereco:en,comprador:""});n++}else if(!ex.endereco){ex.endereco=en;n++}});
   if(n){salvaCli();try{listaCli()}catch(e){}}return n}
@@ -2657,11 +2657,23 @@ function cadImpPinta(){const b=$("climp"),m=$("climpm");if(!b)return;const L=loj
   b.hidden=!L.length;b.textContent="Cadastrar "+L.length+(L.length===1?" loja usada que falta":" lojas usadas que faltam");
   if(m)m.textContent=L.length?"Lojas que aparecem como cliente neste perfil e ainda não têm ficha: "+L.slice(0,6).map(x=>x.nome).join(", ")+(L.length>6?"…":""):"Todas as lojas usadas neste perfil já estão no cadastro."}
 async function cadGrava(pay){await fbDb.collection("obsent").doc("_cadastro").set(pay,{merge:true})}
+/* Le o cadastro como esta na nuvem agora. Serve para nunca gravar por cima
+   do que outra pessoa salvou, nem apagar precos que este aparelho nao tem. */
+async function cadNuvemAgora(){const r={};
+  try{const sn=await fbDb.collection("obsent").doc("_cadastro").get();const d=sn.exists?(sn.data()||{}):{};
+    Object.keys(d).forEach(k=>{if(/^l\d+$/.test(k)){try{r[k.slice(1)]=JSON.parse(d[k])}catch(_){}}})}catch(e){return null}
+  return r}
+const pNum=o=>{const r={};Object.keys(o||{}).forEach(k=>{if(o[k]>0)r[k]=o[k]});return r};
 async function cadUnifica(b){if(!clPodeEditar()||!fbDb)return;const rot=b.textContent;b.disabled=true;b.textContent="Enviando…";
-  try{const pay={},ag=Date.now();
-    CAD.forEach(r=>{const id=cadId(r),at=cadNv[id]||{},c0=at.c||{};
+  try{if(!cadNvOk){$("clunm").textContent="O cadastro ainda está carregando da nuvem. Espere alguns segundos e tente de novo.";b.disabled=false;b.textContent=rot;return}
+    const nuv=await cadNuvemAgora();
+    if(!nuv){$("clunm").textContent="Não consegui ler o cadastro da nuvem agora. Confira a internet e tente de novo.";b.disabled=false;b.textContent=rot;return}
+    const pay={},ag=Date.now();
+    CAD.forEach(r=>{const id=cadId(r),at=cadNv[id]||{},na=nuv[id]||{},c0=at.c||{};
       const c={fan:c0.fan??r[0],raz:c0.raz??r[1],doc:c0.doc??r[2],rua:c0.rua??r[3],num:c0.num??r[4],bairro:c0.bairro??r[5],ali:Array.isArray(c0.ali)?c0.ali:(r[6]||[])};
-      const reg={c,p:at.p||{},ts:ag};if(at.novo)reg.novo=1;pay["l"+id]=JSON.stringify(reg)});
+      /* preços: junta o que está na nuvem com o que este aparelho tem; nada é apagado aqui */
+      const p={...pNum(na.p),...pNum(at.p)};
+      const reg={c:{...(na.c||{}),...c},p,ts:ag};if(at.novo||na.novo)reg.novo=1;pay["l"+id]=JSON.stringify(reg)});
     await cadGrava(pay);$("clunm").textContent="Pronto: "+Object.keys(pay).length+" lojas gravadas na nuvem.";b.textContent="Enviado";}
   catch(e){$("clunm").textContent="Não consegui enviar ("+((e&&(e.code||e.message))||"erro")+").";b.textContent=rot}
   setTimeout(()=>{b.disabled=false;b.textContent=rot},2500)}
@@ -2704,7 +2716,16 @@ function clFicha(id){clSel=id;const nova=id==="novo",r=nova?["","","","","","",[
       if(!nc.fan)avisoNv=" Atenção: ficou sem nome; abra a loja na lista para completar.";
       id=String(Math.max(0,...CAD.map(x=>+cadId(x)))+1)}
     document.querySelectorAll("#clb [data-p]").forEach(i=>{const v=clNum(i.value);if(v>0)np[ITENS[+i.dataset.p]]=v});
-    const reg={c:nc,p:np,ts:Date.now()};if(eNovo)reg.novo=1;
+    if(!cadNvOk&&!nova){$("clms").textContent="O cadastro ainda está carregando da nuvem. Espere alguns segundos e salve de novo.";b.disabled=false;return}
+    const nuv=await cadNuvemAgora();
+    const atual=(nuv&&nuv[id])||cadNv[id]||{};
+    const pAnt=pNum(atual.p),pFinal={...pAnt};
+    /* só tira o preço que esta pessoa apagou de propósito nesta tela */
+    ITENS.forEach(n=>{if(np[n]>0)pFinal[n]=np[n];else if(p[n]>0)delete pFinal[n]});
+    if(!Object.keys(pFinal).length&&Object.keys(pAnt).length){
+      if(!confirm("Isto vai apagar os "+Object.keys(pAnt).length+" preços desta loja. Tem certeza?")){
+        $("clms").textContent="Nada foi alterado.";b.disabled=false;return}}
+    const reg={c:{...(atual.c||{}),...nc},p:pFinal,ts:Date.now()};if(eNovo||atual.novo)reg.novo=1;
     try{await fbDb.collection("obsent").doc("_cadastro").set({["l"+id]:JSON.stringify(reg)},{merge:true});cadNv[id]=reg;cadSync();lsS("mpv:cadnv",JSON.stringify(cadNv));if(nova){clFicha(id);$("clms").textContent="Loja cadastrada com o código "+id+"."+avisoNv;return}$("clms").textContent="Salvo. Os usuários recebem os preços na próxima vez que abrirem o app."}
     catch(e){$("clms").textContent="Não foi possível salvar ("+(e.code||e.message)+"). Confira a internet e tente de novo."}
     b.disabled=false}}
@@ -4361,7 +4382,7 @@ $("mdj").onclick=async()=>{const D=mdDados();if(!D.length){$("mdm").textContent=
     $("md").classList.remove("on");abrirPrev("Relatório de entregas pronto. Toque em Salvar JPG ou Salvar PDF.")}
   catch(e){$("mdm").textContent="Não consegui gerar o relatório."}
   b.textContent="Gerar relatório (JPG)"};
-const VER="274";
+const VER="275";
 let swReg=null,pediuAtt=false,recarregando=false;
 function mostraAtt(w){const e=$("attb");if(!e||e.dataset.on==="1")return;e.dataset.on="1";pintaBarras();
   $("attok").onclick=()=>{$("attok").textContent="Atualizando…";pediuAtt=true;
